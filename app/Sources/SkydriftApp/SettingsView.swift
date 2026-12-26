@@ -231,7 +231,7 @@ private struct VoicePane: View {
                 if state.voice.modelState == .idle, !state.voiceOnDisk {
                     Button("Download") { state.prepareVoice() }
                 } else {
-                    Text("Phonon Nano")
+                    Text("Parakeet v3 (8-bit)")
                 }
             }
             VoiceModelView(voice: state.voice)
@@ -292,8 +292,8 @@ private struct ModelsPane: View {
                     .disabled(!state.modelPreferenceScope.appliesNow)
             }
             Hairline()
-            SettingRow(title: "Phonon Nano", note: "Turns your speech into text on this Mac. Turn it off to disable local voice input.") {
-                Toggle("Phonon Nano", isOn: $state.phononEnabled)
+            SettingRow(title: "Parakeet v3 (8-bit)", note: "Turns your speech into text on this Mac. Turn it off to disable local voice input.") {
+                Toggle("Parakeet v3 (8-bit)", isOn: $state.localVoiceEnabled)
                     .toggleStyle(.switch).controlSize(.small).labelsHidden()
             }
             Hairline()

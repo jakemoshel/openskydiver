@@ -162,7 +162,7 @@ APP_ALIASES: dict[str, str] = {
         "WhatsApp", "Xcode", "Zoom",
     )},
 }
-# Phonon Nano outputs observed on full app-navigation requests.
+# Speech recognition outputs observed on full app-navigation requests.
 SPOKEN_APP_ALIASES = {
     "crome": "Google Chrome",
     "groan": "Google Chrome",

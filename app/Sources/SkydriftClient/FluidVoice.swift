@@ -3,12 +3,12 @@ import FluidAudio
 import Foundation
 
 /// The real models behind `ParakeetVoiceEngine`: Silero speech detection and
-/// Parakeet transcription, both CoreML on the Neural Engine.
+/// Parakeet transcription with either MLX or Core ML.
 public enum FluidVoice {
     public static let load: VoiceModelLoader = { version, folder, progress in
-        let phononManifest = folder.appendingPathComponent(VoiceModelVersion.phononNano.modelEntry)
-        if version == .phononNano, !FileManager.default.fileExists(atPath: phononManifest.path) {
-            throw MissingPhononInstall()
+        let parakeetManifest = folder.appendingPathComponent(VoiceModelVersion.parakeetMLX.modelEntry)
+        if version == .parakeetMLX, !FileManager.default.fileExists(atPath: parakeetManifest.path) {
+            throw MissingParakeetMLXInstall()
         }
         try prepareModelDirectory(folder)
         let detector = try await VadManager(config: VadConfig(defaultThreshold: 0.90), modelDirectory: folder)
@@ -18,8 +18,8 @@ public enum FluidVoice {
             if case .downloading = p.phase { progress(min(0.95, p.fractionCompleted * 1.9)) }
         }
         switch version {
-        case .phononNano:
-            let worker = try await LocalSpeechWorker.load(phononManifest)
+        case .parakeetMLX:
+            let worker = try await LocalSpeechWorker.load(parakeetManifest)
             return VoiceModels(detector: SileroDetector(detector), transcriber: worker)
         case .unified:
             let manager = UnifiedAsrManager()
@@ -34,9 +34,9 @@ public enum FluidVoice {
         }
     }
 
-    private struct MissingPhononInstall: LocalizedError {
+    private struct MissingParakeetMLXInstall: LocalizedError {
         var errorDescription: String? {
-            "Phonon Nano is missing. In the OpenSkyDiver checkout, run scripts/setup-local-ai.sh --voice-only."
+            "Parakeet v3 (8-bit) is missing. In the OpenSkyDiver checkout, run scripts/setup-local-ai.sh --voice-only."
         }
     }
 

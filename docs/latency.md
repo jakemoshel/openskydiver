@@ -115,7 +115,7 @@ ollama pull qwen3-vl:2b
 
 ## Acting while hold-to-talk is active
 
-Phonon supplies a shared prefix from two successive partial transcripts. The Local Gate Model decides whether the stable request or completed first clause is ready. A known screen annotation uses the overlay. Other ready requests enter the same local rules and planner that handle final speech, including the desktop safety checks. Planner requests keep the newest screenshot, selected text, and recent task exchanges. An identical final transcript acknowledges the existing task. Follow-up clauses wait for the first step, and a changed request stops the in-flight task before asking for the remainder.
+Parakeet supplies a shared prefix from two successive partial transcripts. The Local Gate Model decides whether the stable request or completed first clause is ready. A known screen annotation uses the overlay. Other ready requests enter the same local rules and planner that handle final speech, including the desktop safety checks. Planner requests keep the newest screenshot, selected text, and recent task exchanges. An identical final transcript acknowledges the existing task. Follow-up clauses wait for the first step, and a changed request stops the in-flight task before asking for the remainder.
 
 The regression checks below use synthetic partials and fake acknowledgements. They verify that dispatch precedes the final transcript and that the final transcript cannot repeat the first clause.
 

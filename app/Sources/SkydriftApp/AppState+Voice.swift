@@ -15,7 +15,7 @@ extension AppState {
     func toggle() { canStop ? turnOff() : turnOn() }
 
     func turnOn() {
-        guard !isOn, liveVideo || phononEnabled else { return }
+        guard !isOn, liveVideo || localVoiceEnabled else { return }
         AppLog.shared.write("microphone turned on")
         permissions.refresh()
         if liveVideo { startLive() } else { voice.turnOn() }
@@ -47,7 +47,7 @@ extension AppState {
     // MARK: - On-device speech
 
     /// Download and load the voice model in the background.
-    func prepareVoice() { if !isSample && phononEnabled { voice.prepareModels() } }
+    func prepareVoice() { if !isSample && localVoiceEnabled { voice.prepareModels() } }
 
     /// Route the engine here. `ClientSession.attach` sets its own callbacks
     /// first; these add what the app does with them.
@@ -260,7 +260,7 @@ extension AppState {
 
     static func megabytes(_ version: VoiceModelVersion) -> Double {
         switch version {
-        case .phononNano: 9
+        case .parakeetMLX: 944
         case .unified: 614
         case .v3: 632
         }
@@ -269,7 +269,7 @@ extension AppState {
     /// "381 / 614 MB" while the voice model downloads. The sizes are those of
     /// the files FluidAudio fetches for each version.
     static func downloadText(_ progress: Double, version: VoiceModelVersion) -> String? {
-        guard version != .phononNano else { return nil }
+        guard version != .parakeetMLX else { return nil }
         let share = progress / 0.95  // the loader keeps the last 5% for loading
         let size = megabytes(version)
         return share < 1 ? "\(Int(share * size)) / \(Int(size)) MB" : nil

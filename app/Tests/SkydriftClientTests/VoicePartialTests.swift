@@ -135,9 +135,9 @@ import Testing
         e.turnOff()
     }
 
-    @Test func nanoStartsPlanningOnTheFirstPartialBeforeKeyRelease() async {
+    @Test func mlxStartsPlanningOnTheFirstPartialBeforeKeyRelease() async {
         let e = fakes.engine()
-        e.version = .phononNano
+        e.version = .parakeetMLX
         e.mode = .holdToTalk
         e.onPartial = { _ in }
         var previews: [String] = []
@@ -156,7 +156,7 @@ import Testing
         #expect(previews == finals)
     }
 
-    @Test func nanoSendsTheStableClauseWhileTheRemainderChanges() async {
+    @Test func mlxSendsTheStableClauseWhileTheRemainderChanges() async {
         struct ClauseTranscriber: SpeechTranscribing {
             func transcribe(_ samples: [Float]) async -> String {
                 samples.count <= 2 * VoiceAudio.chunk ? "Open Notes and then" : "Open Notes and then find my note"
@@ -165,7 +165,7 @@ import Testing
         let e = fakes.engine(loader: { _, _, _ in
             VoiceModels(detector: VoiceEngineTests.FakeDetector(), transcriber: ClauseTranscriber())
         })
-        e.version = .phononNano
+        e.version = .parakeetMLX
         e.mode = .holdToTalk
         e.onPartial = { _ in }
         var sent: [(String, String, Bool)] = []
@@ -204,7 +204,7 @@ import Testing
             VoiceModels(detector: VoiceEngineTests.FakeDetector(), transcriber: Scripted())
         })
         defer { e.turnOff() }
-        e.version = .phononNano
+        e.version = .parakeetMLX
         e.mode = .holdToTalk
         e.focusedElement = { _ in await focus.read() }
         var partials: [String] = [], previews: [String] = [], finals: [String] = [], stopped = false
@@ -642,9 +642,9 @@ import Testing
         e.turnOff()
     }
 
-    @Test func phononNanoSkipsPartialsWhenSpeechPreviewsAreUnavailable() async {
+    @Test func parakeetMLXSkipsPartialsWhenSpeechPreviewsAreUnavailable() async {
         let e = fakes.engine()
-        e.version = .phononNano
+        e.version = .parakeetMLX
         e.mode = .holdToTalk
         e.onSpeechPreview = { _, _, _, _, _ in }
         e.speechPreviewsAvailable = { false }

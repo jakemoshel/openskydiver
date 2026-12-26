@@ -226,7 +226,7 @@ import Testing
         withState { s in
             #expect(s.brainChoice == BrainCatalog.local)
             #expect(s.engineEnabled)
-            #expect(s.phononEnabled)
+            #expect(s.localVoiceEnabled)
             #expect(!s.onboarded)
             #expect(s.onboardingStep == 0)
         }
@@ -394,11 +394,11 @@ import Testing
         #expect(!files.fileExists(atPath: oldCache.path))
     }
 
-    @Test func missingPhononInstallExplainsHowToRestoreItBeforePreparingModels() async {
+    @Test func missingParakeetMLXInstallExplainsHowToRestoreItBeforePreparingModels() async {
         let models = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         do {
-            _ = try await FluidVoice.load(.phononNano, models) { _ in }
-            Issue.record("Expected a missing Phonon installation error")
+            _ = try await FluidVoice.load(.parakeetMLX, models) { _ in }
+            Issue.record("Expected a missing ParakeetMLX installation error")
         } catch {
             #expect(error.localizedDescription.contains("scripts/setup-local-ai.sh --voice-only"))
         }

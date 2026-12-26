@@ -2,7 +2,7 @@ import AVFoundation
 import SkydriftClient
 import SkydriftCore
 
-/// `skydrift-client bench-voice [--runs 5] [--version unified|v3|phononNano] [--out PATH]`
+/// `skydrift-client bench-voice [--runs 5] [--version unified|v3|parakeetMLX] [--out PATH]`
 ///
 /// Speaks three sentences into files with the Mac's own voice and times the
 /// real voice models on them. No microphone, no brain, no sound.
@@ -47,12 +47,12 @@ enum BenchVoice {
         init(_ why: String) { errorDescription = why }
     }
 
-    private static let usage = "bench-voice [--runs N] [--version unified|v3|phononNano] [--out PATH]"
+    private static let usage = "bench-voice [--runs N] [--version unified|v3|parakeetMLX] [--out PATH]"
 
     static func run(_ args: Args) {
         guard args.positional.isEmpty, args.flags.isEmpty, Set(args.options.keys).isSubset(of: ["runs", "version", "out"]) else { fail("usage: \(usage)") }
         guard let runs = Int(args.options["runs"] ?? "5"), runs > 0 else { fail("--runs needs a whole number above 0") }
-        guard let version = VoiceModelVersion(rawValue: args.options["version"] ?? "unified") else { fail("--version is unified, v3, or phononNano") }
+        guard let version = VoiceModelVersion(rawValue: args.options["version"] ?? "parakeetMLX") else { fail("--version is unified, v3, or parakeetMLX") }
         let out: FileHandle
         if let path = args.options["out"] {
             // Opened first: a bad path must not cost a whole run.

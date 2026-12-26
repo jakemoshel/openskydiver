@@ -12,28 +12,38 @@ voice_models="$HOME/Library/Application Support/Skydrift/models"
 if [ -L "$voice_models" ] && [ ! -e "$voice_models" ]; then
   rm "$voice_models"
 fi
-speech="$voice_models/fermion"
+speech="$voice_models/parakeet-mlx"
 mkdir -p "$speech"
-uv venv --allow-existing --python 3.12 "$speech/.venv"
-uv pip install --python "$speech/.venv/bin/python" 'fermion-research==0.2.22'
-FERMION_CACHE_DIR="$speech/weights" HF_HOME="$speech/huggingface" "$speech/.venv/bin/python" -c 'import fermion; fermion.load_speech("phonon-nano")'
-cp "$root/src/skydrift/phonon_worker.py" "$speech/phonon_worker.py"
-"$speech/.venv/bin/python" - "$voice_models" "$speech" <<'PY'
+uv venv --allow-existing --python 3.11 "$speech/.venv"
+py="$speech/.venv/bin/python"
+uv pip install --python "$py" 'mlx-audio==0.6.13' 'mlx==0.33.0' 'soundfile' 'sentencepiece'
+model="$speech/parakeet-tdt-0.6b-v3-8bit"
+base=$("$py" - <<'PY'
+from huggingface_hub import snapshot_download
+print(snapshot_download("mlx-community/parakeet-tdt-0.6b-v3",
+    revision="ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15",
+    allow_patterns=["config.json","model.safetensors","tokenizer.model","vocab.txt"]))
+PY
+)
+"$py" "$root/scripts/quantize_parakeet.py" "$base" "$model"
+cp "$root/src/skydrift/parakeet_worker.py" "$speech/parakeet_worker.py"
+"$py" -I -u "$speech/parakeet_worker.py" "$model" </dev/null
+"$py" - "$voice_models" "$speech" "$model" <<'PY'
 import json, sys
 from pathlib import Path
 
-models, speech = map(Path, sys.argv[1:])
-manifest = models / "phonon-nano.json"
+models, speech, model = map(Path, sys.argv[1:])
+manifest = models / "parakeet-mlx.json"
 pending = manifest.with_suffix(".json.tmp")
 pending.write_text(json.dumps({
     "python": str(speech / ".venv/bin/python"),
-    "worker": str(speech / "phonon_worker.py"),
-    "model": str(speech),
+    "worker": str(speech / "parakeet_worker.py"),
+    "model": str(model),
 }, indent=2) + "\n")
 pending.replace(manifest)
 PY
 if [ "${1:-}" = "--voice-only" ]; then
-  echo "Phonon Nano ready."
+  echo "Parakeet v3 (8-bit) ready."
   exit 0
 fi
 

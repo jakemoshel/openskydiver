@@ -35,13 +35,13 @@ public enum VoiceAudio {
 public enum VoiceModelVersion: String, CaseIterable, Sendable {
     case unified  // English, with punctuation
     case v3  // 25 European languages
-    case phononNano
+    case parakeetMLX
 
     var modelEntry: String {
         switch self {
         case .unified: "parakeet-unified-en-0.6b"
         case .v3: "parakeet-tdt-0.6b-v3"
-        case .phononNano: "phonon-nano.json"
+        case .parakeetMLX: "parakeet-mlx.json"
         }
     }
 }
@@ -608,17 +608,17 @@ public final class ParakeetVoiceEngine: ObservableObject {
         if controlOnly && !interruptibleWorkActive() { return }
         let rollingControl = u.samples.count > Self.maxPartialSamples
         if rollingControl && (onAddressedControlPartial == nil || !interruptibleWorkActive()) { return }
-        let usesNano = version == .phononNano
+        let usesMLX = version == .parakeetMLX
         let wakeEnabled = !u.deliberate && onWakeShortcutPreview != nil && wakeShortcutsAvailable()
         let heldEnabled = u.deliberate && onHeldShortcutPreview != nil && heldShortcutsAvailable()
         let checkStop = onControlPartial != nil && interruptibleWorkActive()
-        let speechPreviewEnabled = u.deliberate && usesNano && onSpeechPreview != nil && speechPreviewsAvailable()
+        let speechPreviewEnabled = u.deliberate && usesMLX && onSpeechPreview != nil && speechPreviewsAvailable()
         guard rollingControl || onPartial != nil || checkStop || wakeEnabled || heldEnabled ||
                 speechPreviewEnabled else { return }
         // Keep the normal cadence for ambient speech. Once a wake phrase is
         // visible, sample each audio chunk to confirm the command sooner.
         let step = rollingControl ? 2 * VoiceAudio.chunk :
-            (usesNano || heldEnabled || checkStop || (wakeEnabled && u.wakeAddressed)
+            (usesMLX || heldEnabled || checkStop || (wakeEnabled && u.wakeAddressed)
              ? VoiceAudio.chunk : Self.partialStep)
         guard u.samples.count - u.partialSamples >= step else { return }
         utterance?.partialSamples = u.samples.count
@@ -645,7 +645,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
                 return
             }
             let previousWords = self.utterance?.confidentPreview?.split(whereSeparator: \.isWhitespace) ?? []
-            if usesNano {
+            if usesMLX {
                 // Require two matching readings before treating a partial as stable.
                 let stable = self.utterance?.confidentPreview == text
                 self.utterance?.latestPartial = stable ? text : nil
@@ -685,7 +685,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
             let sentPrediction = self.utterance?.sentPrediction
             // Start on the first usable result. Revise after two matching
             // readings, so changing words don't restart inference on every chunk.
-            let eligible = usesNano
+            let eligible = usesMLX
                 && (sentPrediction == nil || self.utterance?.latestPartial == text)
             let words = text.split(whereSeparator: \.isWhitespace)
             let stablePrefix = zip(previousWords, words).prefix { $0.0 == $0.1 }.map { $0.1 }.joined(separator: " ")

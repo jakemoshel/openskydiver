@@ -6,15 +6,15 @@ import SkydriftClient
     @Test func speechReportsTheActualSelectedModelRatherThanTheOptionalOne() {
         #expect(SpeechModelReadiness(version: .unified, state: .ready, filesFound: true).model == "Parakeet Unified")
         #expect(SpeechModelReadiness(version: .v3, state: .ready, filesFound: true).model == "Parakeet v3")
-        #expect(SpeechModelReadiness(version: .phononNano, state: .ready, filesFound: true).model == "Phonon Nano")
+        #expect(SpeechModelReadiness(version: .parakeetMLX, state: .ready, filesFound: true).model == "Parakeet v3 (8-bit)")
     }
 
     @Test func filesFoundDoesNotMeanLoaded() {
-        #expect(SpeechModelReadiness(version: .phononNano, state: .idle, filesFound: true).status == "Files found, not loaded")
+        #expect(SpeechModelReadiness(version: .parakeetMLX, state: .idle, filesFound: true).status == "Files found, not loaded")
         #expect(SpeechModelReadiness(version: .unified, state: .idle, filesFound: false).status == "Not installed")
-        #expect(SpeechModelReadiness(version: .phononNano, state: .downloading(0), filesFound: true).status == "Loading")
+        #expect(SpeechModelReadiness(version: .parakeetMLX, state: .downloading(0), filesFound: true).status == "Loading")
         #expect(SpeechModelReadiness(version: .unified, state: .downloading(0.5), filesFound: true).status == "Preparing")
-        #expect(SpeechModelReadiness(version: .phononNano, state: .failed("private path"), filesFound: true).status == "Couldn’t load")
+        #expect(SpeechModelReadiness(version: .parakeetMLX, state: .failed("private path"), filesFound: true).status == "Couldn’t load")
         #expect(SpeechModelReadiness(version: .unified, state: .ready, filesFound: true).status == "Loaded")
     }
 

@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// A warm, local Python worker for Phonon transcription.
+/// A warm, local Python worker for Parakeet transcription.
 actor LocalSpeechWorker: SpeechTranscribing {
     struct Hypothesis: Decodable {
         let text: String
@@ -80,7 +80,7 @@ actor LocalSpeechWorker: SpeechTranscribing {
     }
 
     private func checkReady() throws {
-        guard try readLine(timeout: .seconds(20)) == Data("{}".utf8) else { throw WorkerError.invalidReply }
+        guard try readLine(timeout: .seconds(40)) == Data("{}".utf8) else { throw WorkerError.invalidReply }
     }
 
     func transcribe(_ audio: [Float]) throws -> String {

@@ -4,7 +4,7 @@ import Testing
 @testable import SkydriftClient
 
 @Suite struct LocalSpeechWorkerTests {
-    /// Stands in for phonon_worker.py: its first run never answers, later runs do.
+    /// Stands in for parakeet_worker.py: its first run never answers, later runs do.
     private static let script = """
     import json, pathlib, sys, time
     marker = pathlib.Path(sys.argv[1]) / "started"
@@ -23,7 +23,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: folder) }
         let script = folder.appendingPathComponent("worker.py")
         try Self.script.write(to: script, atomically: true, encoding: .utf8)
-        let manifest = folder.appendingPathComponent("phonon-nano.json")
+        let manifest = folder.appendingPathComponent("parakeet-mlx.json")
         try JSONEncoder().encode(["python": "/usr/bin/python3", "worker": script.path, "model": folder.path]).write(to: manifest)
 
         let worker = try await LocalSpeechWorker.load(manifest)
@@ -51,7 +51,7 @@ import Testing
             print(json.dumps({"text": "recovered"}), flush=True)
         """
         try py.write(to: script, atomically: true, encoding: .utf8)
-        let manifest = folder.appendingPathComponent("phonon-nano.json")
+        let manifest = folder.appendingPathComponent("parakeet-mlx.json")
         try JSONEncoder().encode(["python": "/usr/bin/python3", "worker": script.path, "model": folder.path]).write(to: manifest)
 
         let worker = try await LocalSpeechWorker.load(manifest)
@@ -89,7 +89,7 @@ import Testing
             print(json.dumps({"text": "after-epipe"}), flush=True)
         """
         try py.write(to: script, atomically: true, encoding: .utf8)
-        let manifest = folder.appendingPathComponent("phonon-nano.json")
+        let manifest = folder.appendingPathComponent("parakeet-mlx.json")
         try JSONEncoder().encode(["python": "/usr/bin/python3", "worker": script.path, "model": folder.path]).write(to: manifest)
 
         let worker = try await LocalSpeechWorker.load(manifest)

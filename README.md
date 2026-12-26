@@ -32,11 +32,10 @@ make app
 open app/build/OpenSkyDiver.app
 ```
 
-The source build is locally signed or ad hoc signed. It is not notarized. An agent can build and launch it, but you grant Microphone, Screen Recording, and Accessibility in System Settings. Follow macOS's approval flow if it blocks the first launch. Enter any provider key in OpenSkyDiver's Model settings. The default speech engine works without the optional Phonon manifest.
+The source build is locally signed or ad hoc signed. It is not notarized. An agent can build and launch it, but you grant Microphone, Screen Recording, and Accessibility in System Settings. Follow macOS's approval flow if it blocks the first launch. Enter any provider key in OpenSkyDiver's Model settings. Run `scripts/setup-local-ai.sh --voice-only` for local Parakeet v3 speech recognition on Apple silicon.
 
-For Phonon Nano and the Local Gate Model, run `scripts/setup-local-ai.sh` and then `scripts/run-local-ai.sh`. See [local model setup](docs/decision-models.md#local-speech-and-timing). Model weights are downloaded separately under their publishers' terms.
+For Parakeet v3 (8-bit MLX) and the Local Gate Model, run `scripts/setup-local-ai.sh` and then `scripts/run-local-ai.sh`. See [local model setup](docs/decision-models.md#local-speech-and-timing). Model weights are downloaded separately under their publishers' terms.
 
-The [experimental Phonon-2 command adapter](https://huggingface.co/jakemoshel/openskydiver-phonon-2-command-adapter) is a separate MLX speech experiment for app names and everyday desktop requests. The model card includes the held-out results and instructions for trying it on a local recording. The app uses Phonon Nano by default.
 
 ### First run
 
@@ -65,7 +64,7 @@ flowchart LR
     I --> J["Mac executes the verified command"]
 ```
 
-Phonon transcribes speech locally and Engine checks readiness on supported partial requests. In a focused text field, “say …” types your words locally and asks “Should I send it?” A yes only presses Return in a supported chat app when the same field still contains that exact draft. A no leaves the draft in place. Exact shortcuts use native commands. Hold to Talk can switch to a uniquely named installed app as soon as the spoken command stabilizes. Nano can rank Accessibility labels.
+Parakeet transcribes speech locally and Engine checks readiness on supported partial requests. In a focused text field, “say …” types your words locally and asks “Should I send it?” A yes only presses Return in a supported chat app when the same field still contains that exact draft. A no leaves the draft in place. Exact shortcuts use native commands. Hold to Talk can switch to a uniquely named installed app as soon as the spoken command stabilizes. Nano can rank Accessibility labels.
 
 For screen-based cloud planning, choose **Whole screen**. The brain sends the submitted text or finalized transcript and a screenshot of the active display for that request. [Cloud planner setup](docs/cloud-planner.md)
 
@@ -80,7 +79,7 @@ The pause that tells OpenSkyDiver you have finished talking adds about 0.66 seco
 
 ### Voice previews
 
-Phonon Nano transcribes speech locally. In **Hands-free**, a pause submits the request. In **Hold to talk**, releasing the shortcut submits it. With the local timing gate configured, supported actions can prepare during **Hold to talk**.
+Parakeet v3 (8-bit MLX) transcribes speech locally. In **Hands-free**, a pause submits the request. In **Hold to talk**, releasing the shortcut submits it. With the local timing gate configured, supported actions can prepare during **Hold to talk**.
 
 ## Run offline
 

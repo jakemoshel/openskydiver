@@ -32,11 +32,11 @@ final class AppState: ObservableObject {
             applyModelPreference()
         }
     }
-    @Published var phononEnabled: Bool {
+    @Published var localVoiceEnabled: Bool {
         didSet {
-            guard phononEnabled != oldValue else { return }
-            defaults.set(phononEnabled, forKey: "phononEnabled")
-            if !phononEnabled { turnOff() }
+            guard localVoiceEnabled != oldValue else { return }
+            defaults.set(localVoiceEnabled, forKey: "localVoiceEnabled")
+            if !localVoiceEnabled { turnOff() }
         }
     }
     @Published var plannerStatus: String?
@@ -165,7 +165,7 @@ final class AppState: ObservableObject {
         asksFirst = defaults.object(forKey: "asksFirst") as? Bool ?? true
         liveVideo = false
         engineEnabled = defaults.object(forKey: "engineEnabled") as? Bool ?? true
-        phononEnabled = defaults.object(forKey: "phononEnabled") as? Bool ?? true
+        localVoiceEnabled = defaults.object(forKey: "localVoiceEnabled") as? Bool ?? true
         if defaults.integer(forKey: "plannerMigration") < 1 {
             defaults.removeObject(forKey: "localWorkflowEnabled")
             defaults.removeObject(forKey: "cloudFirst")
@@ -182,7 +182,7 @@ final class AppState: ObservableObject {
         decider = savedDecider == .server ? .server : .builtIn
         deciderServer = localDecider ? savedDeciderServer : DecisionModel.defaultServer
         activation = stored("activation", .handsFree)
-        voice = ParakeetVoiceEngine(version: .phononNano)
+        voice = ParakeetVoiceEngine(version: .parakeetMLX)
         mouseSpeed = stored("mouseSpeed", .fast)
         instructions = defaults.string(forKey: "instructions") ?? ""
         customWords = defaults.string(forKey: "customWords") ?? ""

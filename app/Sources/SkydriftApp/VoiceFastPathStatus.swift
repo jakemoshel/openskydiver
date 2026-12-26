@@ -10,11 +10,11 @@ struct SpeechModelReadiness: Equatable {
         model = switch version {
         case .unified: "Parakeet Unified"
         case .v3: "Parakeet v3"
-        case .phononNano: "Phonon Nano"
+        case .parakeetMLX: "Parakeet v3 (8-bit)"
         }
         status = switch state {
         case .idle: filesFound ? "Files found, not loaded" : "Not installed"
-        case .downloading: version == .phononNano ? "Loading" : "Preparing"
+        case .downloading: version == .parakeetMLX ? "Loading" : "Preparing"
         case .ready: "Loaded"
         case .failed: "Couldn’t load"
         }
