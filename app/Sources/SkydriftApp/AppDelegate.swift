@@ -338,7 +338,7 @@ enum AppWindow: String {
         let w = NSWindow(contentViewController: NSHostingController(rootView: view))
         w.styleMask = [.titled, .closable]
         w.title = title
-        // Native window chrome follows the same light/dark rail as the SwiftUI workspace.
+        // Match the native window chrome to the SwiftUI workspace.
         w.titlebarAppearsTransparent = true
         w.backgroundColor = NSColor(Sky.panel)
         if self == .settings {

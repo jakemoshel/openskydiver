@@ -1,5 +1,11 @@
 # Build log
 
+## 2026-12-26 · Light native interface
+
+OpenSkyDiver now launches in light mode. The command panel, settings, setup, and callouts share white surfaces, zinc borders, and dark primary actions.
+
+The TypeSafe Jev adapter was removed. Saved app selections use the built-in rules. A custom System One server takes its key from `SYSTEMONE_API_KEY`.
+
 ## 2026-12-26
 
 - Routed complete common-app requests through the native launcher before cloud planning. Added command-only corrections for app names reproduced with the installed Phonon Nano worker.

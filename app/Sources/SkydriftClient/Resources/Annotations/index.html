@@ -10,15 +10,15 @@
     svg { inset: 0; }
     .label, .reply {
       box-sizing: border-box;
-      background: #15171d;
-      color: #f1f3f7;
-      border: 1px solid rgb(255 255 255 / 14%);
+      background: #fff;
+      color: #09090b;
+      border: 1px solid #d4d4d8;
       font: 13px/16px -apple-system, sans-serif;
       overflow: hidden;
     }
-    .label { border-radius: 7px; padding: 5px 9px; font-weight: 600; box-shadow: 0 2px 6px #0004; }
+    .label { border-radius: 7px; padding: 5px 9px; font-weight: 600; box-shadow: 0 2px 6px #0003; }
     .reply-area { display: flex; flex-direction: column; }
-    .reply { border-radius: 12px; padding: 11px 15px; line-height: 19px; box-shadow: 0 5px 14px #0005; }
+    .reply { border-radius: 12px; padding: 11px 15px; line-height: 19px; box-shadow: 0 4px 12px #0003; }
     .label span, .reply span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
     .label span { -webkit-line-clamp: 2; }
     .reply span { -webkit-line-clamp: 14; white-space: pre-wrap; }
@@ -32,7 +32,7 @@
     @keyframes annotation-fade { from { opacity: 0; } }
     @keyframes annotation-draw { from { stroke-dashoffset: 1; opacity: .7; } }
     @media (prefers-contrast: more) {
-      .label, .reply { border-color: rgb(255 255 255 / 45%); }
+      .label, .reply { border-color: #71717a; }
     }
   </style>
   <title>OpenSkyDiver annotations</title>

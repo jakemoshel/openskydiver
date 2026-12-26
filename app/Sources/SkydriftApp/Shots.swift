@@ -148,10 +148,10 @@ enum Shots {
             Step(id: id, line: line, text: text, status: ok ? .done : .failed, ok: ok, see: c[0], send: c[1], think: c[2], act: c[3], app: c[4], check: c[5])
         }
         s.tasks = [
-            TaskRecord(id: "2", title: "Search for Jev", state: "done", started: now.addingTimeInterval(-600), ended: now.addingTimeInterval(-597), mode: "drive",
-                       notes: ["Typed Jev in Directory and pressed Search. One result."],
+            TaskRecord(id: "2", title: "Search for Morgan", state: "done", started: now.addingTimeInterval(-600), ended: now.addingTimeInterval(-597), mode: "drive",
+                       notes: ["Typed Morgan in Directory and pressed Search. One result."],
                        steps: [step("a1", "click 712 116", "Clicked", [90, 40, 610, 12, 180, 100]),
-                               step("a2", "type \"Jev\"", "Typed \"Jev\"", [80, 40, 430, 9, 120, 80]),
+                               step("a2", "type \"Morgan\"", "Typed \"Morgan\"", [80, 40, 430, 9, 120, 80]),
                                step("a3", "click 852 116", "Clicked", [90, 40, 410, 11, 120, 100], ok: false)]),
             TaskRecord(id: "1", title: "Rename the Q4 deck in Finder", state: "stopped", started: now.addingTimeInterval(-90_000),
                        ended: now.addingTimeInterval(-89_986), mode: "background"),

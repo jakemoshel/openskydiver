@@ -690,11 +690,7 @@ def test_systemone_on_loopback_needs_no_key(no_keys, spec, host):
 def test_systemone_keys(no_keys, monkeypatch):
     monkeypatch.setenv("TYPESAFE_API_KEY", "ts")
     auth = lambda spec: ask(spec)[2].headers.get("authorization")  # noqa: E731
-    assert auth("systemone:https://decide.example.com") == "Bearer ts"
-    # The cloud key is not handed to local processes or sent in the clear.
-    assert auth("systemone:http://127.0.0.1:8000") is None
-    assert auth("systemone:http://192.168.1.9:8000") is None
-    assert auth("systemone:http://127.0.0.1.evil.example") is None
+    assert auth("systemone:https://decide.example.com") is None
     monkeypatch.setenv("SYSTEMONE_API_KEY", "so")
     for spec in ("systemone:https://decide.example.com", "systemone:http://127.0.0.1:8000"):
         assert auth(spec) == "Bearer so"
@@ -760,7 +756,6 @@ def test_subq_sends_pictures_in_its_own_shape(no_keys, monkeypatch):
 
 
 def test_subq_uses_only_its_own_key(no_keys, monkeypatch):
-    monkeypatch.setenv("TYPESAFE_API_KEY", "ts")
     monkeypatch.setenv("SYSTEMONE_API_KEY", "so")
     _, error, seen = ask_subq(images=[frame(40, 40)])
     assert "SUBQ_API_KEY" in str(error) and not seen  # no screenshot leaves without a key
@@ -783,7 +778,7 @@ def test_subq_asks_a_busy_server_once_more(no_keys, monkeypatch, statuses, tries
 def test_which_deciders_can_see(no_keys):
     cfg = Config()
     sees = lambda spec: getattr(get_decider(spec, cfg), "supports_images", False)  # noqa: E731
-    assert sees("openai:gpt-6-luna") and sees("typesafe:jev-latest") and sees("subq") and sees("structured:openrouter:x/y")
+    assert sees("openai:gpt-6-luna") and sees("subq") and sees("structured:openrouter:x/y")
     assert not sees("local") and not sees("fake") and not sees("opendecider")
     assert FakeDecider({"step_done": 1}).supports_images and not FakeDecider({"risk": 1}).supports_images
     assert FakeDecider(supports_images=True).supports_images
@@ -832,6 +827,7 @@ def test_needs_replan_is_only_asked_of_a_vision_decider(sees):
     assert ("needs_replan" in asked) is sees
 
 
-def test_typesafe_jev_spec_uses_the_published_alias():
-    assert get_decider("typesafe:jev", Config()).model == "jev-latest"
-    assert get_decider("typesafe:jev-1.13.0", Config()).model == "jev-1.13.0"
+@pytest.mark.parametrize("spec", ["jev", "typesafe:jev-latest"])
+def test_removed_jev_specs_fail_explicitly(spec):
+    with pytest.raises(ValueError, match="unknown decider"):
+        get_decider(spec, Config())

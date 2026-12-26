@@ -6,7 +6,6 @@ from unittest.mock import AsyncMock, patch
 import httpx
 
 from skydrift.decide.base import Question
-from skydrift.decide.jev import JevDecider
 from skydrift.decide.openai_decisions import OpenAIDecisions
 from skydrift.decide.structured import StructuredDecider
 from skydrift.providers.base import Frame, Message, ToolSpec
@@ -26,8 +25,8 @@ def mock_http(handler):
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
     # Every adapter uses the pooled client from providers._http.
     with patch("skydrift.decide.openai_decisions.client", return_value=client), patch(
-        "skydrift.decide.jev.client", return_value=client
-    ), patch("skydrift.providers.openai_responses.client", return_value=client):
+        "skydrift.providers.openai_responses.client", return_value=client
+    ):
         yield client
 
 
@@ -72,23 +71,6 @@ class AdapterTests(IsolatedAsyncioTestCase):
         self.assertEqual(result[1].probabilities, {"a": 0.8, "b": 0.2})
         self.assertEqual(result[2].score, 1.25)
         self.assertGreater(result[0].latency_ms, 0)
-
-    async def test_jev(self):
-        def handle(request):
-            body = json.loads(request.content)
-            self.assertEqual(body["questions"]["done"]["type"], "noul")
-            self.assertEqual(
-                body["assets"][body["state"]["frames"][0]]["data_base64"], "YWJj"
-            )
-            return httpx.Response(
-                200, json={"answers": {"done": {"type": "noul", "noul": 0.9}}}
-            )
-
-        with mock_http(handle):
-            result = await JevDecider(api_key="test").decide(
-                QUESTIONS[:1], images=[FRAME]
-            )
-        self.assertEqual(result[0].probability, 0.9)
 
     async def test_invalid_and_empty(self):
         d = OpenAIDecisions()

@@ -68,6 +68,8 @@ struct HistoryView: View {
                     Section(day) { ForEach(tasks) { row($0).tag($0.id) } }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Sky.raised)
             .searchable(text: $query, placement: .sidebar, prompt: "Search tasks")
             .navigationTitle("Tasks")
             .navigationSplitViewColumnWidth(min: 200, ideal: 250)
@@ -110,7 +112,7 @@ struct HistoryView: View {
                     Spacer()
                     Text(t.mode.capitalized).font(Sky.data).foregroundStyle(Sky.ink2)
                 }
-                Text(t.title).font(.system(size: 22, weight: .semibold)).foregroundStyle(Sky.ink)
+                Text(t.title).font(Sky.title).foregroundStyle(Sky.ink).accessibilityAddTraits(.isHeader)
                 Text("\(Self.day(t.started)) \(t.started.formatted(date: .omitted, time: .shortened)), \(t.steps.count) actions\(t.duration.map { ", " + Self.seconds($0) } ?? "")")
                     .font(Sky.small).foregroundStyle(Sky.ink2)
                 if !t.notes.isEmpty { Text(t.notes.joined(separator: " ")).font(Sky.body).foregroundStyle(Sky.ink).textSelection(.enabled) }
