@@ -219,10 +219,17 @@ private struct VoicePane: View {
     var body: some View {
         Card {
             SettingRow(title: "Activation", note: state.activation == .handsFree ? "Tap once to talk, again to turn it off."
-                       : "Hold the shortcut while you talk. Best in noisy rooms.") {
+                       : "Hold to speak, release to send. Hold again to redirect a running task.") {
                 SkySegments("Activation", selection: $state.activation, options: [(.handsFree, "Hands-free"), (.holdToTalk, "Hold to talk")])
             }
             Hairline()
+            if state.activation == .handsFree && !state.liveVideo {
+                SettingRow(title: "Require wake phrase", note: "In busy rooms, start each request with “Hey OpenSkyDiver”.") {
+                    Toggle("Require wake phrase", isOn: $state.requireWakePhrase)
+                        .toggleStyle(.switch).controlSize(.small).labelsHidden()
+                }
+                Hairline()
+            }
             SettingRow(title: "Shortcut", note: "Works in every app.") { ShortcutRecorder(shortcut: state.shortcut) { state.changeShortcut?($0) } }
             if state.shortcutTaken { Warning("Another app uses this shortcut. Choose a different one.") }
         }

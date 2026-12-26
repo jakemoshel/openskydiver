@@ -343,6 +343,11 @@ extension ClientSession {
         voicePreviewDispatched = false
         guard connection.isOpen, !config.requiresAppPlannerPolicy || sessionID != nil else { return false }
         resumeInput()
+        // A long utterance can outlast the planner's screen freshness window.
+        // Refresh the current display without rebinding an in-flight task.
+        if config.requiresAppPlannerPolicy, let display = captureDisplay {
+            capturer?.requestFreshFrame(on: display)
+        }
         send(EventType.inputTextFinal, working ? payloadWhileWorking(text, context: context, ax: ax)
             : finalPayload(text, context: context, ax: ax))
         return true

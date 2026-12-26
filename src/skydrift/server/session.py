@@ -46,7 +46,7 @@ from ..providers import Message, get_provider
 from ..providers._http import client, is_loopback
 from ..live.dark_region import dark_rectangle
 from ..act.events import held_from_names
-from ..router import LITERAL_SAY_RE, WAKE_RE, clean_dictation, fix_at_sign, route_utterance
+from ..router import LITERAL_SAY_RE, WAKE_RE, clean_dictation, fix_at_sign, hands_free_request, route_utterance
 from ..safety.gate import is_browser_app
 from ..safety.request import is_ai_chat_app, message_for_here, shows_canvas
 from ..tasks import TaskStore
@@ -1144,6 +1144,10 @@ class Session:
 
         started = self.clock.now()
         self.log("barge_in")
+        # A new sound may precede the client's first Working label. Wait
+        # for the words before interrupting an app task in that interval.
+        if not deliberate and self.planner_policy is not None and (self._task_running() or self._queued_utterance):
+            return
         # A request that is still being understood stays: the sound may be a cough.
         # If it is a new request, `_hear` replaces the old one.
         if deliberate or (not self._routing and self._queued_utterance is None):
@@ -1410,6 +1414,7 @@ class Session:
 
     async def _plan(self, b, t, exchange=None):
         review_frame = None
+        task_generation = self.generation
         try:
             if self.planner_policy is not None:
                 self.planner_policy.require(self.cfg, b.provider.name)
@@ -1418,6 +1423,12 @@ class Session:
             async with asyncio.timeout(self.cfg.max_seconds) as deadline:
                 b.task_timeout = deadline
                 await self.fresh()
+                # A hands-free final requests a fresh capture. Let it arrive
+                # before planning on a stale display, retaining all view checks.
+                if self.planner_policy is not None:
+                    frame = self.ring.newest()
+                    if frame is not None and self.clock.now() - frame.t > 2.5:
+                        await self.ring.wait_for(lambda f: f.t > frame.t, 0.5)
                 display_ready = await self.on_display()
                 if not display_ready:
                     # Feedback reaches the next turn only; a hint would stay after the switch.
@@ -1460,14 +1471,16 @@ class Session:
                         self.tasks.note("Could not verify the result.", t.id)
             if result.status not in ("done", "asked"):
                 self.stopped.add(t.id)
-                await self.emit(
-                    "error",
-                    code=result.status,
-                    message=reason or "Task ended without verification",
-                )
+                if not self.stopping and task_generation == self.generation:
+                    await self.emit(
+                        "error",
+                        code=result.status,
+                        message=reason or "Task ended without verification",
+                    )
         except PlannerBlocked as exc:
             self.stopped.add(t.id)
-            await self.emit("error", code="planner_blocked", message=str(exc))
+            if not self.stopping and task_generation == self.generation:
+                await self.emit("error", code="planner_blocked", message=str(exc))
         except Exception as exc:
             if self.planner_policy is not None:
                 self.planner_policy.verified_spec = ""
@@ -1543,8 +1556,25 @@ class Session:
             self._drop_utterances()
             self._enqueue_utterance({**data, "addressed": True}, explicit=False)
             return
+        if self.live is not None or is_stop_phrase(data["text"]):
+            self._enqueue_utterance(data, explicit=False)
+            return
+        # Changing generation also revokes the current planner's permission
+        # to act. Decide first, including between the worker and planner jobs.
+        if self.planner_policy is not None and self._decision_spec() == "local":
+            answering = self.asked_at is not None and self.clock.now() - self.asked_at <= ASKED_WINDOW_S
+            request = hands_free_request(
+                data["text"], self.fastpath, app=str(data.get("app_name") or ""),
+                answering=answering, dictating=self._still_typing(data) and not self._task_running(),
+                paused=bool(self.paused_task),
+            )
+            if not request:
+                self.log("route", addressed=False, mode="ignore", reason="ambient")
+                return
+            self._enqueue_utterance({**data, "text": request, "addressed": True}, explicit=False)
+            return
         step = self._active_utterance_step
-        if step is None or step.done() or self.live is not None or is_stop_phrase(data["text"]):
+        if (step is None or step.done()) and not self._task_running() and self._queued_utterance is None:
             self._enqueue_utterance(data, explicit=False)
             return
         judging = asyncio.create_task(self._enqueue_if_addressed(data, self.generation))

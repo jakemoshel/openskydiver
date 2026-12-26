@@ -36,7 +36,15 @@ extension AppState {
         syncPill()
     }
 
-    func shortcutDown() { toggle() }
+    func shortcutDown() {
+        // A deliberate hold can steer running work. The ordinary toggle
+        // treats a busy session as Stop and would lose this entire press.
+        if activation == .holdToTalk, !liveVideo, !live {
+            turnOn()
+        } else {
+            toggle()
+        }
+    }
 
     func shortcutUp() {
         guard activation == .holdToTalk, !liveVideo, !live else { return }
@@ -52,7 +60,8 @@ extension AppState {
     /// Route the engine here. `ClientSession.attach` sets its own callbacks
     /// first; these add what the app does with them.
     func connectVoice() {
-        voice.endOfSpeechPause = 0.65
+        voice.endOfSpeechPause = 2.0
+        voice.quickCommandPause = 0.65
         voice.onLevel = { [weak self] in self?.overlay.model.setMicLevel($0) }
         voice.onError = { [weak self] in
             AppLog.shared.write("voice error: \($0)")
@@ -163,13 +172,22 @@ extension AppState {
     }
 
     private func transcribed(_ text: String, _ context: VoiceContext, _ ax: AXResult?) {
-        let refused = answering && ConfirmPrompt.isRefusal(text)
+        let needsWake = requireWakePhrase && !context.deliberate
+        let body = needsWake ? ParakeetVoiceEngine.wakeRequest(text) : text
+        guard let body, !body.isEmpty else {
+            answering = false
+            spokenDraftConfirmation = nil
+            overlay.model.clearHearing()
+            syncPill()
+            return
+        }
+        let refused = answering && ConfirmPrompt.isRefusal(body)
         let draftConfirmation = spokenDraftConfirmation
         answering = false
         spokenDraftConfirmation = nil
         if let draftConfirmation {
             guard overlay.model.confirm?.id == draftConfirmation else { return }
-            if ConfirmPrompt.isDraftApproval(text) {
+            if ConfirmPrompt.isDraftApproval(body) {
                 overlay.model.answerConfirm(true)
                 return
             }

@@ -153,11 +153,24 @@ class FakeCodex:
         (self.home / "scenario.json").write_text(json.dumps({**base, **changes}))
 
     def log(self, kind):
-        rows = [json.loads(line) for line in (self.home / "log.jsonl").read_text().splitlines()]
+        # The interruption tests poll while the subprocess appends a large
+        # request. Only the terminating newline commits a record.
+        snapshot = (self.home / "log.jsonl").read_bytes()
+        rows = [json.loads(line) for line in snapshot.split(b"\n")[:-1]]
         return [value for k, value in rows if k == kind]
 
     def sent(self, method):
         return [m for m in self.log("recv") if m.get("method") == method]
+
+
+def test_fake_codex_poll_waits_for_the_last_record(tmp_path):
+    fake = FakeCodex(tmp_path)
+    path = tmp_path / "log.jsonl"
+    path.write_bytes(b'["recv", {"method":"ready"}]\n["recv", {"method":"turn/st')
+    assert fake.log("recv") == [{"method": "ready"}]
+    with path.open("ab") as stream:
+        stream.write(b'art"}]\n')
+    assert fake.sent("turn/start") == [{"method": "turn/start"}]
 
 
 @pytest.fixture

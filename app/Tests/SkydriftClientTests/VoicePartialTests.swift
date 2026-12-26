@@ -529,6 +529,33 @@ import Testing
         #expect(AdaptivePause.seconds(for: "scroll down", base: 0.15) == 0.15)
     }
 
+    @Test func conversationalPausesKeepOneThoughtTogether() async {
+        let e = fakes.engine()
+        e.version = .parakeetMLX
+        e.endOfSpeechPause = 2
+        e.quickCommandPause = 0.65
+        var finals: [String] = []
+        e.onTranscript = { text, _, _ in finals.append(text) }
+        e.turnOn()
+        defer { e.turnOff() }
+        await fakes.wait("listening") { e.state == .listening }
+        // Two breaks of 1.28 and 1.536 seconds, then a full two-second pause.
+        for gap in [5, 6, 8] {
+            fakes.say([loud, loud, loud] + Array(repeating: quiet, count: gap))
+        }
+        await fakes.wait("whole thought") { e.state == .listening && !finals.isEmpty }
+        #expect(finals == [text(loud: 9, all: 28)])
+    }
+
+    @Test func quickPauseRequiresAnExactCommand() {
+        for partial: String? in [nil, "", "Can you text", "it will", "this one is extremely", "scroll down and"] {
+            #expect(AdaptivePause.seconds(for: partial, base: 2, quickCommand: 0.65) == 2)
+        }
+        for command in ["Scroll down.", "Go back", "Stop!", "cancel"] {
+            #expect(AdaptivePause.seconds(for: command, base: 2, quickCommand: 0.65) == 0.65)
+        }
+    }
+
     @Test func voiceEnginePassesAdaptivePauseToDetector() async {
         actor RecordingDetector: SpeechDetecting {
             var speaking = false, silent = 0
