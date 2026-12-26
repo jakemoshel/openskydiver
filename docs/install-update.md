@@ -39,6 +39,8 @@ git fetch origin --tags
 git tag --list 'v*' --sort=-version:refname
 ```
 
+If you use local Parakeet speech recognition, run `scripts/setup-local-ai.sh --voice-only` from the updated checkout before reopening the app. This refreshes the separate speech worker in Application Support, including its MLX memory cache limit. Rebuilding the app alone leaves that worker unchanged.
+
 ## Update from the menu bar
 
 A copy installed from a disk image looks for a new release when it opens and every six hours after. When there is one, right-click the menu bar icon and choose **Install OpenSkyDiver … and Relaunch**. The app downloads the release's disk image, checks it against the published SHA-256 file and the app's code signature, replaces itself and reopens. If OpenSkyDiver is busy, it asks before stopping. The preview is ad hoc signed, so macOS may ask you to grant permissions again.
