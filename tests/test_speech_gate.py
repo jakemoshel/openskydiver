@@ -238,7 +238,9 @@ def test_command_prefix_prepares_context_without_executing(monkeypatch):
 
         monkeypatch.setattr(s, "_fetch_ax_snapshot", snapshot)
         try:
-            for prefix in ("open", "go", "circle", "show", "close"):
+            prefixes = ("open", "go", "circle", "show", "close", "mark", "point", "where", "which",
+                        "show me", "show me the Search button", "which button should I use?")
+            for prefix in prefixes:
                 s._deliberate_preview = True
                 assert s._gate_speech({"stable_prefix": prefix}, prefix, 7, frame, None)
                 assert s._timing_probe is None
@@ -247,7 +249,7 @@ def test_command_prefix_prepares_context_without_executing(monkeypatch):
                 assert s._command_context[3] is prepared
                 s._cancel_early_action()
                 assert s._command_context is None
-            assert len(reads) == 5
+            assert len(reads) == len(prefixes)
         finally:
             await s.close()
 

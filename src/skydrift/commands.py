@@ -7,6 +7,7 @@ One command per line; a line is executed as soon as its newline arrives.
     press KEY[+KEY]     hold KEY | release KEY                  wait MS
     hold mouse [left|right|middle] | release mouse
     inspect X Y W H     say "short spoken reply"                done "summary"
+    arrow X1 Y1 X2 Y2 | line X1 Y1 X2 Y2
     box X Y W H ["caption"]       label X Y "text"              copy_region X Y W H
     tile left|right|max|main      open_app "AppName"
     open_url "https://..." ["Browser"]
@@ -32,10 +33,12 @@ from urllib.parse import urlsplit
 from .act.keys import MODIFIERS, normalize_key, parse_combo
 from .diagram import parse_diagram
 
+SEGMENT_ANNOTATIONS = {"arrow", "line"}
+
 VERBS = {
     "move", "click", "double", "drag", "scroll", "type", "press", "hold", "release",
     "wait", "inspect", "say", "done", "task", "note", "point",
-    "box", "circle", "label", "copy_region", "tile", "open_app", "open_url", "open_beside", "read_page", "diagram", "highlight",
+    "box", "circle", *SEGMENT_ANNOTATIONS, "label", "copy_region", "tile", "open_app", "open_url", "open_beside", "read_page", "diagram", "highlight",
 }
 VERB_ALIASES = {
     "doubleclick": "double", "double_click": "double", "dblclick": "double",
@@ -46,7 +49,7 @@ VERB_ALIASES = {
 # Commands that change the outside world (used by safety and timing).
 MUTATING = {"click", "double", "drag", "type", "press", "hold", "scroll", "open_url", "open_beside", "diagram"}
 POINTER = {"move", "click", "double", "drag", "scroll", "inspect"}
-COORDINATE_VERBS = POINTER | {"box", "circle", "label", "copy_region"}
+COORDINATE_VERBS = POINTER | SEGMENT_ANNOTATIONS | {"box", "circle", "label", "copy_region"}
 STRING_VERBS = {"type", "say", "done", "note", "point"}
 TILE_POSITIONS = {"left", "right", "max", "main"}
 FORBIDDEN_APP_SUBSTRINGS = ("/", "\\", "://", "..", ";", "|", "$", "`")
@@ -352,6 +355,16 @@ def parse_line(line: str, *, width: int | None = None, height: int | None = None
             return bad("drag point outside screenshot")
         return Command("drag", {"x1": v[0], "y1": v[1], "x2": v[2], "y2": v[3]}, raw, index)
 
+    if verb in SEGMENT_ANNOTATIONS:
+        v = _nums(tokens, 4) if len(tokens) == 4 else None
+        if v is None:
+            return bad(f"{verb} needs X1 Y1 X2 Y2") if tokens and re.match(_NUM, tokens[0]) else None
+        if not (in_bounds(v[0], v[1]) and in_bounds(v[2], v[3])):
+            return bad(f"{verb} endpoint outside screenshot")
+        if v[:2] == v[2:]:
+            return bad(f"{verb} endpoints must differ")
+        return Command(verb, dict(zip(("x1", "y1", "x2", "y2"), v)), raw, index)
+
     if verb == "scroll":
         v = _nums(tokens, 4)
         if v is None:
@@ -575,8 +588,8 @@ def format_command(cmd: Command) -> str:
     if cmd.verb == "click":
         tail = f" {a['button']}" + (f" x{a['count']}" if a["count"] > 1 else "")
         return f"click {a['x']} {a['y']}{tail}"
-    if cmd.verb == "drag":
-        return f"drag {a['x1']} {a['y1']} {a['x2']} {a['y2']}"
+    if cmd.verb == "drag" or cmd.verb in SEGMENT_ANNOTATIONS:
+        return f"{cmd.verb} {a['x1']} {a['y1']} {a['x2']} {a['y2']}"
     if cmd.verb == "scroll":
         return f"scroll {a['x']} {a['y']} {a['dx']} {a['dy']}"
     if cmd.verb == "inspect":

@@ -30,7 +30,7 @@ from ..config import split_spec
 from ..decide import Question, get_decider
 from ..decide import base as dq
 from ..decide.logged import LoggedDecider
-from ..fastpath import ARXIV_ID_RE, FastPath, POLITE_PREFIX_RE, ROLE_SUFFIX_RE, open_url_command, paper_pick, strip_utterance
+from ..fastpath import ARXIV_ID_RE, FastPath, POLITE_PREFIX_RE, ROLE_SUFFIX_RE, is_visual_guidance, open_url_command, paper_pick, strip_utterance
 from ..live.resolve import (
     BUTTON_ROLES,
     EXACT_INTERACTIVE_ROLES,
@@ -100,7 +100,7 @@ COMMAND_PREFIX = re.compile(
     r"^(?:ask|box|bring|circle|click|close|create|delete|double|drag|draw|find|go|hide|"
     r"launch|look|make|minimize|move|navigate|open|paste|pause|play|press|pull|quit|read|"
     r"reopen|resize|right|scroll|search|select|send|show|split|start|switch|take|type|"
-    r"visit|write|zoom)\b", re.I,
+    r"visit|mark|point|where|which|write|zoom)\b", re.I,
 )
 COMMAND_CONTEXT_MAX_AGE_S = 0.6
 
@@ -2054,7 +2054,7 @@ class Session:
         clause = split[0] if split else strip_utterance(stable)
         if len(clause.split()) < 2:
             return preparing_command
-        if self.planner_policy is not None:
+        if self.planner_policy is not None or is_visual_guidance(clause) or clause.lower() == "show me":
             return True  # preparation only; the finalized transcript owns the action
         annotation = self.fastpath.extract_annotation_target(clause)
         app_open = self._early_open_app(clause, data)
@@ -2698,8 +2698,8 @@ class Session:
             # A single-frame preview could not be reused for the rolling view.
             self._cancel_speech_plan()
             return
-        if self.fastpath.extract_annotation_target(text) is not None:
-            # A named circle gets first refusal locally at key release.
+        if is_visual_guidance(text) or self.fastpath.extract_annotation_target(text) is not None:
+            # Wait for key release so a correction cannot leave a stale mark.
             self._cancel_speech_plan()
             return
         now = self.clock.now()

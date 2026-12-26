@@ -357,3 +357,22 @@ def test_a_failed_stroke_lets_go_of_the_mouse(monkeypatch):
             return (await next_command(ws))["line"]
 
     assert run(go()) == 'done "drawn"'
+
+
+@pytest.mark.parametrize(("text", "reason"), [
+    ("Show me the Search button.", "local_annotation"),
+    ("Where is the Search field?", "local_annotation"),
+    ("show me where to click", "visual_guidance"),
+    ("Which button should I use?", "visual_guidance"),
+    ("where do I tap?", "visual_guidance"),
+    ("point me to Settings", "visual_guidance"),
+    ("show me the Search button, actually the Filters button", "visual_guidance"),
+    ("type show me where to click", "explicit_type"),
+    ("show me my downloads", "vision_fallback"),
+    ("click the Search button", "ax_click_target"),
+])
+def test_guidance_in_focused_field(text, reason):
+    decision = asyncio.run(route_utterance(text, focused_is_text=True))
+    assert decision.reason == reason
+    if reason == "explicit_type":
+        assert decision.text == "show me where to click"

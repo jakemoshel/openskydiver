@@ -924,7 +924,7 @@ public final class ClientSession {
     /// they come from.
     static func taught(_ i: InkDraw, kind: String?) -> InkDraw {
         let shape = kind == "box" || kind == "label" ? kind! : i.shape
-        guard shape == "box" || shape == "label" || shape == "circleAnnotation" else { return i }
+        guard ["box", "label", "circleAnnotation", "arrow", "line"].contains(shape) else { return i }
         return InkDraw(shape: shape, params: i.params, ttlMs: calloutMs, text: i.text, frameSeq: i.frame_seq)
     }
 
@@ -933,6 +933,16 @@ public final class ClientSession {
         // Pixels of the frame the model saw, which may show another display than the newest one.
         guard i.shape != "clear", let o = overlay, let m = mapping ?? i.frame_seq.flatMap({ frames[$0] }) ?? latest else { return }
         let x = i.params["x"]?.double ?? 0, y = i.params["y"]?.double ?? 0
+        if i.shape == "arrow" || i.shape == "line" {
+            guard let x1 = i.params["x"]?.double, let y1 = i.params["y"]?.double,
+                  let x2 = i.params["x2"]?.double, let y2 = i.params["y2"]?.double else { return }
+            let start = m.toGlobal(x1, y1), end = m.toGlobal(x2, y2)
+            var stroke = BuddyModel.Ink(shape: i.shape, rect: CGRect(x: start.x, y: start.y, width: 0, height: 0),
+                                        until: BuddyModel.now + Double(i.ttl_ms ?? Self.calloutMs) / 1000)
+            stroke.strokeEnd = CGPoint(x: end.x, y: end.y)
+            o.model.draw(stroke)
+            return
+        }
         let w = i.shape == "label" ? 0 : i.params["w"]?.double ?? i.params["r"].map { ($0.double ?? 10) * 2 } ?? 40
         let h = i.shape == "label" ? 0 : i.params["h"]?.double ?? w
         let a = m.toGlobal(x, y), b = m.toGlobal(x + w, y + h)

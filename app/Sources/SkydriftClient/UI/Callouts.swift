@@ -250,7 +250,7 @@ struct CalloutsView: View {
                 Group {
                     switch i.shape {
                     case "box": BoxView(rect: target(i), color: color)
-                    case "label", "circleAnnotation": EmptyView()
+                    case "label", "circleAnnotation", "arrow", "line": EmptyView()
                     case "text": Text(i.text ?? "").font(Sky.strong).foregroundStyle(color.color).position(x: local(i.rect).midX, y: local(i.rect).midY)
                     default: glance(i)
                     }

@@ -209,3 +209,24 @@ timing_gate_url = "http://127.0.0.1:8001"
 ```
 
 [Set up a cloud planner](cloud-planner.md) for general and multi-step requests. Exact Accessibility commands and literal dictation can run locally.
+
+### After changing the speech model
+
+Keep the contract in [ParakeetVoiceEngine.swift](../app/Sources/SkydriftClient/ParakeetVoiceEngine.swift).
+Supply 16 kHz mono samples and return plain text from `SpeechTranscribing.transcribe(_:)`.
+Preserve names, punctuation, negations, “actually” and “never mind”. The client
+manages preview stability, cancellation and final submission.
+
+Use a test screen with unique Search and Filters controls. Type each request,
+then use Hold to Talk on the same screen. Compare the final transcript with
+the typed request, including short words such as “where” and “to”.
+
+| Request or action | Expected result |
+| --- | --- |
+| “Show me the Search button” or “Point me to the Search button” | One local circle around Search, without calling the planner |
+| “Show me where to click” or “Which button should I use?” | Guidance without a click, keystroke or navigation |
+| “Draw an arrow from Search to Filters” | On builds with connectors, one arrow between the targets and no click |
+| Pause after “show me”, then finish with “the Search button, actually the Filters button” | No preview mark. Only Filters should be marked after release |
+| Cancel while speaking | No stale mark on this or the next request |
+| “Show me my downloads” and “Click the Search button” | Normal navigation and explicit click, respectively |
+| “Type show me where to click” in a text field | Literal dictation without a mark |

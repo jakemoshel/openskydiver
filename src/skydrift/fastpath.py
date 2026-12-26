@@ -93,7 +93,17 @@ CLICK_TARGET_RE = re.compile(
     r"^(?:click|press|tap|focus)(?:\s+on)?\s+(?:the\s+)?(.+)$",
     re.I,
 )
+SHOW_CONTROL_RE = re.compile(
+    r"^(?:show me|point me to|mark|where is) (?:the )?"
+    r"([^,;.!?]+ (?:button|link|tab|field|checkbox|menu))$", re.I,
+)
+VISUAL_GUIDANCE_RE = re.compile(
+    r"^(?:show me (?:where|what) to (?:click|press|tap)|where (?:do|should) i (?:click|press|tap)|"
+    r"which (?:button|link|tab) (?:do|should) i (?:click|press|tap|use)|point me to .+|"
+    r"draw (?:an? )?(?:curved )?(?:arrow|connector|line) from .+ to .+)\b", re.I,
+)
 ANNOTATION_TARGETS = (
+    ("circle", SHOW_CONTROL_RE),
     ("circle", re.compile(r"^(?:circle|draw\s+(?:a\s+)?circle\s+around)\s+(?:the\s+)?([^,;.!?]+)$", re.I)),
     ("box", re.compile(r"^(?:box|draw\s+(?:a\s+)?(?:box|rectangle)\s+around)\s+(?:the\s+)?([^,;.!?]+)$", re.I)),
 )
@@ -352,6 +362,13 @@ def strip_utterance(text: str) -> str:
     s = POLITE_PREFIX_RE.sub("", text.strip())
     s = POLITE_SUFFIX_RE.sub("", s)
     return " ".join(s.split())
+
+
+def is_visual_guidance(text: str) -> bool:
+    norm = strip_utterance(text)
+    # A correction invalidates a local match but still cannot authorize a click.
+    original = re.split(r"\s*,?\s+actually\b", norm, maxsplit=1, flags=re.I)[0]
+    return bool(SHOW_CONTROL_RE.fullmatch(original) or VISUAL_GUIDANCE_RE.match(norm))
 
 
 def scroll_text(norm: str) -> str:

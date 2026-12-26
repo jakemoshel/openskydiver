@@ -10,7 +10,7 @@ struct AnnotationView: NSViewRepresentable {
     }
 
     struct SpecKey: Equatable {
-        let circles: [BuddyModel.Ink]
+        let strokes: [BuddyModel.Ink]
         let labels: [CalloutsView.PlacedCaption]
         let reply: Reply?
         let origin: CGPoint
@@ -18,20 +18,31 @@ struct AnnotationView: NSViewRepresentable {
 
         func buildSpec() -> [String: Any] {
             var elements: [String: [String: Any]] = [:]
-            elements.reserveCapacity(circles.count + labels.count + (reply == nil ? 1 : 2))
+            elements.reserveCapacity(strokes.count + labels.count + (reply == nil ? 1 : 2))
             var children: [String] = []
-            children.reserveCapacity(circles.count + labels.count + (reply == nil ? 0 : 1))
+            children.reserveCapacity(strokes.count + labels.count + (reply == nil ? 0 : 1))
             func append(_ type: String, key: String, props: [String: Any]) {
                 children.append(key)
                 elements[key] = ["type": type, "props": props, "children": [] as [String]]
             }
             let tint = String(format: "#%06X", color.hex)
-            for item in circles where !item.rect.isEmpty && !item.rect.isInfinite {
+            for item in strokes {
                 let rect = item.rect
+                let seed = UInt32(item.id.uuidString.prefix(8), radix: 16) ?? 0
+                let variation = Double(seed) / Double(UInt32.max)
+                if let end = item.strokeEnd {
+                    append("Connector", key: item.id.uuidString, props: [
+                        "fromX": rect.minX - origin.x, "fromY": rect.minY - origin.y,
+                        "targetX": end.x - origin.x, "targetY": end.y - origin.y,
+                        "arrow": item.shape == "arrow", "color": tint, "stroke": color.stroke, "variation": variation,
+                    ])
+                    continue
+                }
+                guard !rect.isEmpty, !rect.isInfinite else { continue }
                 let props: [String: Any] = [
                     "x": rect.minX - origin.x, "y": rect.minY - origin.y,
                     "width": rect.width, "height": rect.height,
-                    "color": tint, "stroke": color.stroke,
+                    "color": tint, "stroke": color.stroke, "variation": variation,
                 ]
                 append("Circle", key: item.id.uuidString, props: props)
             }
@@ -55,7 +66,7 @@ struct AnnotationView: NSViewRepresentable {
         }
     }
 
-    let circles: [BuddyModel.Ink]
+    let strokes: [BuddyModel.Ink]
     let labels: [CalloutsView.PlacedCaption]
     let reply: Reply?
     let origin: CGPoint
@@ -81,7 +92,7 @@ struct AnnotationView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: WKWebView, context: Context) {
-        let key = SpecKey(circles: circles, labels: labels, reply: reply, origin: origin, color: color)
+        let key = SpecKey(strokes: strokes, labels: labels, reply: reply, origin: origin, color: color)
         context.coordinator.update(key, in: view)
     }
 

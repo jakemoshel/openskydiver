@@ -5,11 +5,14 @@ from skydrift.act.quartz import DryRunBackend
 from skydrift.brain import Brain, BrainConfig, timing_table
 from skydrift.capture.ring import FrameRing
 from skydrift.clock import SessionClock
+from skydrift.config import Config
 from skydrift.decide.fake import FakeDecider
 from skydrift.providers import DisabledPlanner
 from skydrift.providers.fake import FakeProvider
 from skydrift.safety.gate import SafetyGate
 from skydrift.safety.killswitch import KillSwitch
+from skydrift.server.dispatch import WireSink
+from skydrift.server.session import Session
 from skydrift.types import DisplayGeometry, Frame
 
 DISPLAY = DisplayGeometry(1, 0, 0, 1512, 982, 2.0)
@@ -473,3 +476,52 @@ def test_replan_watch_catches_frame_pushed_before_watcher_starts():
         return brain.interrupted.is_set()
 
     assert asyncio.run(go())
+
+
+def test_planner_points_with_overlay_strokes_only(monkeypatch):
+    async def run():
+        brain, _, _, _ = make(
+            'point "Click Save"\nclick 210 150 "Save"\n'
+            'arrow 400 240 210 150\nline 75 30 300 30\ndone "Marked Save"\n',
+            dry_run=False,
+        )
+        session = Session(Config(provider="none", decider="local"))
+        published = []
+
+        async def emit(event, /, **payload):
+            assert event == "ink.draw"
+            published.append((payload["kind"], payload["shape"], payload["params"], payload["frame_seq"]))
+            return True
+
+        monkeypatch.setattr(session, "emit", emit)
+        brain.executor = WireSink(session)
+        try:
+            result = await brain.run("Point to Save")
+            assert result.status == "done"
+            assert "point \"Click Save\" (skipped: annotation only)" in brain.confirmed
+            assert "click 210 150 \"Save\" (skipped: annotation only)" in brain.confirmed
+            seq = brain.ring.newest().seq
+            assert published == [
+                ("arrow", "arrow", {"x": 400, "y": 240, "x2": 210, "y2": 150}, seq),
+                ("line", "line", {"x": 75, "y": 30, "x2": 300, "y2": 30}, seq),
+            ]
+        finally:
+            await session.close()
+
+    asyncio.run(run())
+
+
+def test_visual_guidance_blocks_planner_actions(monkeypatch):
+    for task in ("show me where to click", "which button should I use?", "point me to Settings",
+                 "draw an arrow from Search to Filters", "show me the Search button"):
+        brain, _, _, _ = make('click 50 35\npress cmd+t\ncircle 10 20 100 50\ndone "Marked"\n',
+                              dry_run=False, max_turns=1)
+        actions = []
+
+        async def execute(command, frame):
+            actions.append(command.verb)
+            return ExecResult(command, posted_t=brain.clock.now())
+
+        monkeypatch.setattr(brain.executor, "execute", execute)
+        asyncio.run(brain.run(task))
+        assert actions == ["circle", "done"], task

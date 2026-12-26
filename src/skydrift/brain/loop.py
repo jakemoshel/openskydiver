@@ -22,7 +22,7 @@ from ..act.events import HeldState, OSEvent
 from ..act.executor import ExecResult
 from ..act.mapping import Mapping
 from ..clock import ActionTiming, SessionClock
-from ..commands import GRID, MUTATING, NORM1000, Command, LineParser, Rejected, coordinate_space, parse_line, seen_size
+from ..commands import GRID, MUTATING, NORM1000, SEGMENT_ANNOTATIONS, Command, LineParser, Rejected, coordinate_space, parse_line, seen_size
 from ..decide import base as dq
 from ..decide.base import Decider
 from ..live.resolve import _sanitize_text
@@ -377,18 +377,29 @@ class Brain:
                 assessment.cancel()
             return
         mark_request = re.match(r"^\s*(?:(?:please|can you|could you)\s+)?(draw|circle|box|annotate)\b", self.task, re.I)
-        if mark_request:
-            overlay_only = mark_request[1].lower() != "draw" or re.search(
+        segment_request = re.match(
+            r"^\s*(?:(?:please|can you|could you)\s+)?(?:point\s+(?:at|to|out)\b|"
+            r"(?:draw|make|add)\s+(?:an?\s+)?arrows?(?:\s+(?:at|to|toward|from|between)\b|\s*[.!?]*$)|"
+            r"draw\s+(?:a\s+)?lines?\s+(?:from|to|between)\b|"
+            r"connect\b.+\b(?:with (?:a\s+)?(?:line|arrow)|on (?:my|the|this) screen)\b)",
+            self.task, re.I,
+        )
+        # Import lazily because live.agent loads brain.prompt during fastpath initialization.
+        from ..fastpath import is_visual_guidance
+
+        guidance = bool(segment_request) or is_visual_guidance(self.task)
+        if guidance or mark_request:
+            overlay_only = guidance or mark_request[1].lower() != "draw" or re.search(
                 r"\b(?:on (?:my|the|this) screen|(?:on|inside) the black box)\b", self.task, re.I
             )
-            allowed = {"box", "circle", "label", "say", "done", "note", "inspect", "read_page"}
+            allowed = {"box", "circle", *SEGMENT_ANNOTATIONS, "label", "say", "done", "note", "inspect", "read_page"}
             opens_surface = cmd.verb in {"open_app", "open_url", "open_beside", "new_tab"} or (
                 cmd.verb == "press" and cmd.args.get("key") in {"cmd+t", "cmd+n"}
             )
             if (overlay_only and cmd.verb not in allowed) or opens_surface:
                 if assessment is not None:
                     assessment.cancel()
-                self.feedback.append("This request is for an on-screen annotation. Use box, circle or label on the current screen.")
+                self.feedback.append("This request is for an on-screen annotation. Use a mark or label on the current screen.")
                 self.confirmed.append(f"{cmd.as_written} (skipped: annotation only)")
                 return
         if cmd.verb == "point":
