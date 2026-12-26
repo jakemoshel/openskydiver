@@ -62,6 +62,7 @@ def test_open_ended_task_observes_each_action_and_runs_past_the_normal_limit(mon
                     assert messages[-1].role == "user" and messages[-1].content == ""
                     assert "click 5 5 (ok)" in messages[1].content
                     assert "Post-action observation is enabled" in messages[1].content
+                    assert "ms after the last screen-changing action" in messages[1].content
                 if step == moves:
                     yield 'done "Checkmate"\n'
                 else:
@@ -95,6 +96,24 @@ def test_open_ended_task_observes_each_action_and_runs_past_the_normal_limit(mon
         assert all(frame.jpeg.startswith(b"updated-") for frame in observed[1:])
 
     asyncio.run(run())
+
+
+def test_planner_context_reports_when_the_screen_predates_an_app_open(monkeypatch):
+    brain, provider, _, _ = make(
+        ['open_app "Calculator"\n', 'done "Opened Calculator"\n'],
+        dry_run=False, verify_done=False, app_response_timeout_s=0,
+    )
+    frame = brain.ring.newest()
+
+    async def execute(command, frame):
+        return ExecResult(command, posted_t=frame.t + 0.125)
+
+    monkeypatch.setattr(brain.executor, "execute", execute)
+    result = asyncio.run(brain.run("Open Calculator"))
+    assert result.status == "done"
+    first_prompt, second_prompt = [call["messages"][1].content for call in provider.calls]
+    assert "last screen-changing action" not in first_prompt
+    assert "Screenshot observed 125 ms before the last screen-changing action." in second_prompt
 
 
 def test_open_ended_task_never_resends_a_pre_action_frame(monkeypatch):

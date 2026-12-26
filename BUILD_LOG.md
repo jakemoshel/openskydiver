@@ -9,6 +9,7 @@ The TypeSafe Jev adapter was removed. Saved app selections use the built-in rule
 ## 2026-12-26
 
 - Added local circles for named controls and restricted visual guidance to annotations and read-only planner actions. Speech previews prepare Accessibility context and leave guidance to the final transcript. Added voice-model regression checks in [Decision models](docs/decision-models.md#after-changing-the-speech-model).
+- Made the planner prompt spell out the minimal command format and add elapsed action time to screenshot context. The parser rejects streamed typing with an unfinished quoted payload.
 
 - Routed complete common-app requests through the native launcher before cloud planning. Added command-only corrections for app names reproduced with the installed Phonon Nano worker.
 - Verified held-voice app aliases and duplicate rejection with the macOS Swift suite. Replayed the observed transcripts through the Python session tests.

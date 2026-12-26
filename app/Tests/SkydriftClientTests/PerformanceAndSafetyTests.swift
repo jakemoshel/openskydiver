@@ -232,7 +232,12 @@ import Testing
         let poster = RecordingPoster()
         let ex = Executor(mode: .background, poster: poster)
         ex.bind(to: pid)
-        let mapping = Mapping(shotW: 1000, shotH: 1000, display: DisplayGeometry(id: 1, x: 0, y: 0, widthPt: 1000, heightPt: 1000, scale: 1))
+        // Point targeting takes precedence over bind(). Keep the synthetic
+        // display away from real windows so AX cannot act on another app.
+        let display = DisplayGeometry(id: 1, x: -100_000, y: -100_000, widthPt: 1000, heightPt: 1000, scale: 1)
+        let mapping = Mapping(shotW: 1000, shotH: 1000, display: display)
+        let point = mapping.toGlobal(200, 200)
+        try #require(ex.targetPID(at: CGPoint(x: point.x, y: point.y)) == pid)
         let t4 = CFAbsoluteTimeGetCurrent()
         let outcome = ex.execute(.click(x: 200, y: 200, button: .left, count: 1), mapping: mapping)
         let bgMs = (CFAbsoluteTimeGetCurrent() - t4) * 1000

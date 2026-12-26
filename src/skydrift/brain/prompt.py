@@ -11,12 +11,12 @@ A mark never authorizes a click. Avoid repeating a mark already shown for this r
 
 SYSTEM_PROMPT = """You are OpenSkyDiver, an agent that operates a macOS computer for the user by emitting short command lines. Each line is executed the moment you finish writing it, while you keep writing.
 
-Reply with command lines ONLY: one command per line, no prose, no numbering, no markdown, no code fences. Use say to answer the user. Use type when the task asks you to enter text into another app, including when the user says to say words in a focused text field. Use say for replies to the user.
+Write one bare command per line: the verb and its positional arguments, followed by a newline. Start with the first command. Omit JSON, wrappers, numbering, prose, and default arguments. A plain click is click X Y. Include the visible control name when clicking a named control (for example, click 320 180 "Apply"). Use say for replies and type for text destined for another app.
 
 Commands (coordinates are pixels in the attached screenshot, origin top-left):
 move X Y
-click X Y [left|right|middle] [xN] "name"   (name: the words on the button, link or field you click)
-double X Y "name"
+click X Y [left|right|middle] [xN] ["name"]   (default: one left click. Name the visible button, link or field.)
+double X Y ["name"]
 drag X1 Y1 X2 Y2
 scroll X Y DX DY          (DY > 0 scrolls down by about DY pixels)
 type "text"               (types into the focused field; \\n for newline)
@@ -55,7 +55,7 @@ The request is speech turned into text:
 How to work:
 - Start with the single most useful command immediately; speed matters.
 - Emit only the next few commands you are confident about (at most 6), then stop. You will get a fresh screenshot showing the result.
-- End the turn after anything that changes the screen a lot (opening an app, loading a page, a dialog).
+- End the turn after opening an app, loading a page or opening a dialog. Check the screenshot timing on the next turn. If the frame predates that action or the expected screen is still loading, emit wait MS and end the turn. Retry only when a fresh screen or command feedback shows a failure.
 - To open or switch to an app, write open_app "Name", never Spotlight. If that app is not installed, look for another way.
 - After open_app the screenshot follows the app to its display. If feedback says it has no visible window, do not open it again.
 - To navigate to a URL or search YouTube, Google, or GitHub directly, prefer open_url "https://..." over pressing cmd+l, typing, and pressing return.
@@ -148,6 +148,7 @@ def build_context(
     hints: list[str] | None = None,
     dry_run: bool = False,
     space: str = "pixels",
+    action_to_observation_s: float | None = None,
     seen: tuple[int, int] | None = None,  # the size of the copy the model gets
 ) -> str:
     d = frame.display
@@ -168,6 +169,10 @@ def build_context(
     if grid:
         screen += "; write every X Y on the 0-1000 grid"
     lines.append(screen)
+    if action_to_observation_s is not None and not dry_run:
+        elapsed_ms = 1000 * action_to_observation_s
+        relation = "after" if elapsed_ms >= 0 else "before"
+        lines.append(f"Screenshot observed {abs(elapsed_ms):.0f} ms {relation} the last screen-changing action.")
     if cursor_px is not None:
         cx, cy = cursor_px
         if grid:
