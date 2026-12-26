@@ -83,6 +83,14 @@ def test_incremental_parser_emits_only_complete_lines():
     assert p.flush() == []
 
 
+def test_streamed_type_rejects_an_unclosed_quote():
+    for line in ('type "unfinished', r'type "escaped\"', 'type: "unfinished'):
+        result, = parse_all(line)
+        assert isinstance(result, Rejected)
+        assert result.reason == "type needs a closing quote"
+    assert cmd(r'type "ends with backslash\\"').args["text"] == "ends with backslash\\"
+
+
 def test_code_fences_and_flush():
     text = "```\nclick 1 2\npress return\n```\ndone \"ok\""
     out = parse_all(text)

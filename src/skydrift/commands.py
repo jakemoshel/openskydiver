@@ -290,6 +290,13 @@ def parse_line(line: str, *, width: int | None = None, height: int | None = None
             return None  # "Type the query into..." is prose, not a command
         if rest.startswith(":"):
             rest = rest[1:].strip()
+        if verb == "type" and rest.startswith(('"', "'")):
+            if len(rest) < 2 or rest[-1] != rest[0]:
+                return bad("type needs a closing quote")
+            before_quote = rest[1:-1]
+            trailing_backslashes = len(before_quote) - len(before_quote.rstrip("\\"))
+            if trailing_backslashes % 2:
+                return bad("type needs a closing quote")
         text = _unquote(rest)
         if verb in {"type"} and not text:
             return bad("type needs text")
