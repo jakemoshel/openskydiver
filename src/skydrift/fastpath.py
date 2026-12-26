@@ -88,7 +88,7 @@ OPEN_APP_RE = re.compile(
 )
 GO_TO_APP_RE = re.compile(r"^go\s+to\s+(.+)$", re.I)
 APP_SUFFIX_RE = re.compile(r"\s+(?:app|browser|application)$", re.I)
-NAV_LEADIN_RE = re.compile(r"^\s*(?:(?:first|now|then|okay|ok|hey|so)\b\s*,?\s*)+", re.I)
+NAV_LEADIN_RE = re.compile(r"^\s*(?:(?:first|now|then|okay|ok|hey|hello|so)\b\s*,?\s*)+", re.I)
 CLICK_TARGET_RE = re.compile(
     r"^(?:click|press|tap|focus)(?:\s+on)?\s+(?:the\s+)?(.+)$",
     re.I,
@@ -140,6 +140,7 @@ APP_ALIASES: dict[str, str] = {
     "imessages": "Messages",
     "messages": "Messages",
     "my imessages": "Messages",
+    "my messages": "Messages",
     "my text": "Messages",
     "my texts": "Messages",
     "chat gpt": "ChatGPT",

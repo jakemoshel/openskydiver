@@ -222,6 +222,8 @@ def test_prose_with_dots_never_parsed_as_url():
     ("Go to my imessage.", "Messages"),
     ("Go to my Terminal.", "Terminal"),
     ("open my texts", "Messages"),
+    ("Open my messages.", "Messages"),
+    ("Hello, open my messages.", "Messages"),
     ("switch over to Text Edit", "Text Edit"),
 ])
 def test_tier0_open_app_browser_suffix_and_aliases(utterance, expected_app):
