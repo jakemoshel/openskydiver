@@ -5,7 +5,7 @@ import SwiftUI
 /// The Overlay-styled menu-bar workspace popover: crisp header with live status,
 /// floating composer card, problem notice if blocked, and expandable routing strip.
 struct PopoverView: View {
-    static let width: CGFloat = 468
+    static let width: CGFloat = 480
 
     @ObservedObject var state: AppState
     @ObservedObject var buddy: BuddyModel
@@ -28,7 +28,7 @@ struct PopoverView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Sky.Space.m) {
             header
             CommandBar(state: state, buddy: buddy, text: $state.draft, focus: field, send: send)
             if let problem { notice(problem) }
@@ -39,7 +39,7 @@ struct PopoverView: View {
                     .overlayPanel(radius: Sky.Radius.panelCard)
             }
         }
-        .padding(10)
+        .padding(Sky.Space.l)
         .skySurface(radius: Sky.Radius.panel)
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
@@ -50,7 +50,7 @@ struct PopoverView: View {
             Image(nsImage: StatusIcon.image(.on))
                 .accessibilityHidden(true)
             Text("OpenSkyDiver")
-                .font(Sky.strong)
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Sky.ink)
             Spacer(minLength: 0)
             statusBadge

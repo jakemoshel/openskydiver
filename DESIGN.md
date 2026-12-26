@@ -8,7 +8,7 @@ The TypeScript JSON Render catalog owns rings, label arrows and replies in the n
 
 ## Native interface
 
-Use monochrome navigation and controls with semantic status colors. Sky.panel uses #F5F5F5 / #0C0C0E, Sky.raised uses #FFFFFF / #121214, Sky.ink uses #0A0A0A / #F5F5F5, and Sky.ink2 uses #52525B / #A1A1AA. The Sky annotation preset keeps its sky-blue stroke. Keep system fonts, monospaced times, 4-point spacing increments, 8-point controls and 16-point panels.
+The app launches in Aqua even when macOS uses dark mode. The shadcn-inspired light palette uses white cards and popovers (`Sky.raised`), a near-white workspace (`Sky.panel`, `#FAFAFA`), ink foreground (`Sky.ink`, `#09090B`), muted labels (`Sky.ink2`, `#52525B`), and zinc borders (`#E4E4E7`). Primary actions use white text on `Sky.live` (`#18181B`) and Stop uses the semantic danger color. Tabs use a white selection on a `#F4F4F5` track. Use system type, monospaced times, 4-point spacing increments, 8-point controls, 12-point cards, and 16-point popovers. Callouts use opaque white surfaces and ink text over other apps. The Sky annotation stroke and app mark keep their existing colors.
 
 The command panel leads with the input and a labeled Speak or Stop button. Show Send with a draft. Put pointer mode, target, video and model under the disclosure. Keep Tasks, Activity and Settings one click away. Use segmented navigation in Settings, a two-step setup progress bar and searchable, split-view history.
 

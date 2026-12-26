@@ -18,61 +18,39 @@ extension NSColor {
     }
 }
 
-/// OpenSkyDiver's shared native interface and overlay tokens, styled after Overlay (overlay.works).
-///
-/// Crisp neutral monochrome surfaces (`#F5F5F5`/`#FFFFFF` in light, `#0C0C0E`/`#121214` in dark),
-/// 1 px zinc hairlines (`#E4E4E7`/`#27272A`), high-contrast ink buttons, and semantic green/amber/red
-/// only for live status, warnings, and destructive actions.
+/// Shared native tokens for the light workspace and overlay.
 public enum Sky {
-    /// Outer page / workspace rail surface (`--a-page`: `#F5F5F5` / `#0C0C0E`).
-    public static let panel = Color(light: 0xF5F5F5, dark: 0x0C0C0E)
-    /// Elevated panel / card surface (`--a-panel`: `#FFFFFF` / `#121214`).
+    public static let panel = Color(light: 0xFAFAFA, dark: 0x0C0C0E)
     public static let raised = Color(light: 0xFFFFFF, dark: 0x121214)
-    /// Primary text (`--foreground`: `#0A0A0A` / `#F5F5F5`).
-    public static let ink = Color(light: 0x0A0A0A, dark: 0xF5F5F5)
-    /// Secondary label text (`#52525B` / `#A1A1AA`, high-contrast readable on panel and card).
+    public static let ink = Color(light: 0x09090B, dark: 0xF5F5F5)
     public static let ink2 = Color(light: 0x52525B, dark: 0xA1A1AA)
-    /// Muted / faint metadata (`--a-faint`: `#71717A` / `#71717A`).
-    public static let faint = Color(light: 0x71717A, dark: 0x71717A)
-    /// Primary interactive monochrome accent (`--sl-btn`: `#171717` / `#F4F4F5`).
-    public static let live = Color(light: 0x171717, dark: 0xF4F4F5)
-    /// Semantic danger (`#B91C1C` / `#F87171`).
+    public static let faint = Color(light: 0x686871, dark: 0x71717A)
+    public static let live = Color(light: 0x18181B, dark: 0xF4F4F5)
     public static let delete = Color(light: 0xB91C1C, dark: 0xF87171)
-    /// Semantic live / completed green (`--a-ok`: `#15803D` / `#4ADE80`).
     public static let running = Color(light: 0x15803D, dark: 0x4ADE80)
-    /// Semantic warning amber (`#D97706` / `#FBBF24`).
-    public static let warning = Color(light: 0xD97706, dark: 0xFBBF24)
-    /// Text on a `live` or `delete` fill.
+    public static let warning = Color(light: 0xA16207, dark: 0xFBBF24)
     public static let onFill = Color(light: 0xFFFFFF, dark: 0x0A0A0A)
+    public static let wave = ink2
+    public static let crest = ink
 
-    /// The Line's monochrome tones: quiet zinc body, crisp ink peak.
-    public static let wave = Color(light: 0x52525B, dark: 0xA1A1AA)
-    public static let crest = Color(light: 0x0A0A0A, dark: 0xFAFAFA)
-
-    /// Borders and dividers: `ink` at 12% (matching `#E4E4E7` / `#27272A`), or 45% with Increase Contrast.
     public static func hairline(increasedContrast: Bool) -> Color {
-        Color(light: 0x17191C, dark: 0xF8FAFC, lightAlpha: increasedContrast ? 0.45 : 0.12,
+        Color(light: increasedContrast ? 0x71717A : 0xE4E4E7, dark: 0xF8FAFC,
               darkAlpha: increasedContrast ? 0.45 : 0.12)
     }
 
-    /// Resting fill of subtle tracks, chips, and hover states (`--a-seg` / `--surface-subtle`).
-    public static let quiet = Color(light: 0x17171C, dark: 0xF4F4F5, lightAlpha: 0.055, darkAlpha: 0.085)
-    /// Active segment pill on `quiet` (`--a-seg-on`: `#FFFFFF` / `#2A2A2F`).
+    public static let quiet = Color(light: 0xF4F4F5, dark: 0xF4F4F5, darkAlpha: 0.085)
     public static let segActive = Color(light: 0xFFFFFF, dark: 0x2A2A2F)
-    /// Selected row / active rail item (`--a-active`: `#17171C` 7% / `#F4F4F5` 10%).
-    public static let selected = Color(light: 0x17171C, dark: 0xF4F4F5, lightAlpha: 0.075, darkAlpha: 0.10)
-    /// Composer box surface (`--a-comp`: `#F5F5F5` / `#18181B`).
-    public static let composer = Color(light: 0xF5F5F5, dark: 0x18181B)
+    public static let selected = Color(light: 0xEDEDF0, dark: 0xF4F4F5, darkAlpha: 0.10)
+    public static let composer = panel
 
-    /// Callouts and answer cards sit on other apps, so their colors ignore the appearance.
-    public static let captionPanel = Color(nsColor: NSColor(hex: 0x111113))
-    public static let captionInk = Color(nsColor: NSColor(hex: 0xF5F5F5))
-    /// Notes beside marked words: clean Overlay paper slip.
-    public static let notePanel = Color(nsColor: NSColor(hex: 0xFAFAFA))
-    public static let noteInk = Color(nsColor: NSColor(hex: 0x0A0A0A))
-    /// Subtle edge on dark overlay cards (`AnswerCard`, `CaptionView`), stronger with Increase Contrast.
+    /// Opaque callouts preserve contrast over whatever is underneath.
+    public static let captionPanel = Color(nsColor: NSColor(hex: 0xFFFFFF))
+    public static let captionInk = Color(nsColor: NSColor(hex: 0x09090B))
+    public static let notePanel = captionPanel
+    public static let noteInk = captionInk
+
     public static func captionBorder(increasedContrast: Bool = false) -> Color {
-        Color(nsColor: NSColor(hex: 0xFFFFFF, alpha: increasedContrast ? 0.45 : 0.14))
+        Color(nsColor: NSColor(hex: increasedContrast ? 0x71717A : 0xD4D4D8))
     }
 
     public static let body = Font.system(size: 13)
@@ -91,8 +69,6 @@ public enum Sky {
     public static let heroMetrics = NSFont.systemFont(ofSize: 14)
     static let strongMetrics = NSFont.systemFont(ofSize: 13, weight: .semibold)
 
-    /// How opaque `panel` is over the material.
-    public static let panelTint = 0.94
     /// The Line's stroke.
     public static let lineWidth: CGFloat = 1.5
 
@@ -192,50 +168,17 @@ public enum OverlayColor: RawRepresentable, Equatable, CaseIterable, Identifiabl
     var edge: Color { self == .highContrast ? .black : Color(nsColor: NSColor(hex: 0x15171D)).opacity(0.6) }
 }
 
-/// The material behind floating panels. SwiftUI's own version dims while the
-/// window is inactive, and these panels never make the app active.
-struct PanelMaterial: NSViewRepresentable {
-    let radius: CGFloat
-
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let v = NSVisualEffectView()
-        v.material = .popover
-        v.blendingMode = .behindWindow
-        v.state = .active
-        return v
-    }
-
-    func updateNSView(_ v: NSVisualEffectView, context: Context) { v.maskImage = Self.mask(radius) }
-
-    /// Clipping a behind-window material needs a mask image; a layer clip leaves square corners.
-    private static func mask(_ r: CGFloat) -> NSImage {
-        let side = r * 2 + 1
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(top: r, left: r, bottom: r, right: r)
-        image.resizingMode = .stretch
-        return image
-    }
-}
-
-/// Overlay floating surface: crisp panel fill over subtle material, with a 1 px hairline.
+/// The opaque surface keeps floating panels legible over other apps.
 struct SkySurface: ViewModifier {
     let radius: CGFloat
     let corners: RoundedCornerStyle
-    @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.displayScale) private var scale
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: corners)
         content
-            .background {
-                if !solid { PanelMaterial(radius: radius) }
-                shape.fill(Sky.raised.opacity(solid ? 1 : Sky.panelTint))
-            }
+            .background { shape.fill(Sky.raised) }
             .overlay { shape.strokeBorder(Sky.hairline(increasedContrast: contrast == .increased), lineWidth: max(1, 1 / scale)) }
     }
 }

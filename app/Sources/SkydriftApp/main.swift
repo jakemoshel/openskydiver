@@ -10,6 +10,7 @@ import AppKit
 let argv = CommandLine.arguments
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
+app.appearance = NSAppearance(named: .aqua)
 if let i = argv.firstIndex(of: "--shot"), i + 1 < argv.count {
     MainActor.assumeIsolated { Shots.run(name: argv[i + 1], argv: argv) }
 } else if let i = argv.firstIndex(of: "--shots") {

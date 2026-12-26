@@ -23,7 +23,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: Sky.Space.m) {
             HStack {
                 Text(step == 0 ? "Set up access" : "Set up models")
-                    .font(.system(size: 21, weight: .semibold)).foregroundStyle(Sky.ink)
+                    .font(Sky.title).foregroundStyle(Sky.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text("\(step + 1) / \(Self.steps)").font(Sky.data).foregroundStyle(Sky.ink2)
             }
@@ -39,6 +39,7 @@ struct OnboardingView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .topLeading)
+                .padding(.horizontal, Sky.Space.xl)
             }
             Hairline()
             if step > 0, canStart, !state.hasPlannerConsent {
@@ -102,7 +103,7 @@ struct OnboardingView: View {
                     .accessibilityHidden(true)
             }
         }
-        .buttonStyle(SkyButton(fill: Sky.live, pill: true))
+        .buttonStyle(SkyButton(fill: Sky.live))
         .keyboardShortcut(.defaultAction)
     }
 
@@ -162,7 +163,6 @@ private struct BrainStep: View {
         VStack(alignment: .leading, spacing: Sky.Space.m) {
             PlannerSetup(state: state, connectsOnboarding: true)
         }
-        .padding(.horizontal, Sky.Space.xl)
     }
 }
 

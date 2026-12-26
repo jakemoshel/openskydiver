@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-26 · Light native interface
+
+OpenSkyDiver now launches in light mode. The command panel, settings, setup, and callouts share white surfaces, zinc borders, and dark primary actions.
+
 ## 2026-12-26
 
 - Routed complete common-app requests through the native launcher before cloud planning. Added command-only corrections for app names reproduced with the installed Phonon Nano worker.

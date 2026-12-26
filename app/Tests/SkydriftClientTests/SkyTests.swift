@@ -18,10 +18,10 @@ import Testing
 
     @Test func tokensMatchTheDesignSystemInBothAppearances() {
         let tokens: [(Color, UInt32, UInt32)] = [
-            (Sky.panel, 0xF5F5F5, 0x0C0C0E), (Sky.raised, 0xFFFFFF, 0x121214), (Sky.ink, 0x0A0A0A, 0xF5F5F5), (Sky.ink2, 0x52525B, 0xA1A1AA),
-            (Sky.live, 0x171717, 0xF4F4F5), (Sky.delete, 0xB91C1C, 0xF87171), (Sky.running, 0x15803D, 0x4ADE80), (Sky.onFill, 0xFFFFFF, 0x0A0A0A),
-            (Sky.wave, 0x52525B, 0xA1A1AA), (Sky.crest, 0x0A0A0A, 0xFAFAFA),
-            (Sky.captionPanel, 0x111113, 0x111113), (Sky.captionInk, 0xF5F5F5, 0xF5F5F5),
+            (Sky.panel, 0xFAFAFA, 0x0C0C0E), (Sky.raised, 0xFFFFFF, 0x121214), (Sky.ink, 0x09090B, 0xF5F5F5), (Sky.ink2, 0x52525B, 0xA1A1AA),
+            (Sky.live, 0x18181B, 0xF4F4F5), (Sky.delete, 0xB91C1C, 0xF87171), (Sky.running, 0x15803D, 0x4ADE80), (Sky.onFill, 0xFFFFFF, 0x0A0A0A),
+            (Sky.wave, 0x52525B, 0xA1A1AA), (Sky.crest, 0x09090B, 0xF5F5F5),
+            (Sky.captionPanel, 0xFFFFFF, 0xFFFFFF), (Sky.captionInk, 0x09090B, 0x09090B),
         ]
         for (color, light, dark) in tokens {
             #expect(rgba(color, dark: false).hex == light && rgba(color, dark: false).alpha == 1)
@@ -30,17 +30,15 @@ import Testing
     }
 
     @Test func hairlinesGetStrongerWithIncreasedContrast() {
-        for (dark, normal) in [(false, 0.12), (true, 0.12)] {
-            #expect(abs(rgba(Sky.hairline(increasedContrast: false), dark: dark).alpha - normal) < 0.005)
-            #expect(abs(rgba(Sky.hairline(increasedContrast: true), dark: dark).alpha - 0.45) < 0.005)
-        }
-        #expect(rgba(Sky.hairline(increasedContrast: false), dark: false).hex == 0x17191C)
-        #expect(rgba(Sky.hairline(increasedContrast: false), dark: true).hex == 0xF8FAFC)
+        #expect(rgba(Sky.hairline(increasedContrast: false), dark: false) == (0xE4E4E7, 1))
+        #expect(rgba(Sky.hairline(increasedContrast: true), dark: false) == (0x71717A, 1))
+        let darkNormal = rgba(Sky.hairline(increasedContrast: false), dark: true)
+        let darkStrong = rgba(Sky.hairline(increasedContrast: true), dark: true)
+        #expect(darkNormal.hex == 0xF8FAFC && abs(darkNormal.alpha - 0.12) < 0.005)
+        #expect(darkStrong.hex == 0xF8FAFC && abs(darkStrong.alpha - 0.45) < 0.005)
         for dark in [false, true] {
-            let normal = rgba(Sky.captionBorder(increasedContrast: false), dark: dark)
-            let strong = rgba(Sky.captionBorder(increasedContrast: true), dark: dark)
-            #expect(normal.hex == 0xFFFFFF && abs(normal.alpha - 0.14) < 0.005)
-            #expect(strong.hex == 0xFFFFFF && abs(strong.alpha - 0.45) < 0.005)
+            #expect(rgba(Sky.captionBorder(), dark: dark) == (0xD4D4D8, 1))
+            #expect(rgba(Sky.captionBorder(increasedContrast: true), dark: dark) == (0x71717A, 1))
         }
     }
 
@@ -68,6 +66,10 @@ import Testing
             for color in [Sky.ink, Sky.ink2, Sky.live, Sky.delete] {
                 #expect(contrast(color, Sky.panel, dark: dark) >= 5.9)
                 #expect(contrast(color, Sky.raised, dark: dark) >= 5.9)
+            }
+            if !dark {
+                #expect(contrast(Sky.faint, Sky.raised, dark: false) >= 4.5)
+                #expect(contrast(Sky.hairline(increasedContrast: true), Sky.raised, dark: false) >= 3)
             }
             // Rows are tinted and the active segment is a raised, opaque pill.
             for surface in [Sky.panel, Sky.raised] {

@@ -16,8 +16,8 @@ final class RequestFieldFocus {
 /// control bar below, monochrome VoiceLine along the bottom edge, circular Send button.
 /// Return sends, Shift-Return adds a line.
 struct CommandBar: View {
-    static let radius: CGFloat = 16
-    static let button: CGFloat = 28
+    static let radius = Sky.Radius.panelCard
+    static let button: CGFloat = 32
 
     @ObservedObject var state: AppState
     @ObservedObject var buddy: BuddyModel
@@ -32,6 +32,7 @@ struct CommandBar: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+        let buttonShape = RoundedRectangle(cornerRadius: Sky.Radius.control, style: .continuous)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
                 RequestEditor(text: $text, height: $height, focus: focus, label: prompt, send: send)
@@ -67,13 +68,13 @@ struct CommandBar: View {
                         Text(state.canStop ? "Stop" : "Speak")
                             .font(Sky.small.weight(.medium))
                     }
-                    .foregroundStyle(state.canStop ? Sky.onFill : Sky.ink)
+                    .foregroundStyle(state.canStop || empty ? Sky.onFill : Sky.ink)
                     .padding(.horizontal, 10)
                     .frame(height: Self.button)
-                    .background(state.canStop ? Sky.live : Sky.raised, in: Capsule())
+                    .background(state.canStop ? Sky.delete : empty ? Sky.live : Sky.raised, in: buttonShape)
                     .overlay {
-                        if !state.canStop {
-                            Capsule().strokeBorder(Sky.hairline(increasedContrast: contrast == .increased), lineWidth: 1)
+                        if !state.canStop && !empty {
+                            buttonShape.strokeBorder(Sky.hairline(increasedContrast: contrast == .increased), lineWidth: 1)
                         }
                     }
                 }

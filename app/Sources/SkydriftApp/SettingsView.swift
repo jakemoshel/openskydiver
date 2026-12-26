@@ -27,18 +27,18 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Settings", selection: $state.settingsPane) {
-                ForEach(Pane.allCases) { pane in
-                    Text(pane == .logs ? "Activity" : pane.rawValue).tag(pane)
-                }
-            }
-            .pickerStyle(.segmented).labelsHidden().padding(16)
+            SkySegments("Settings", selection: $state.settingsPane, options: Pane.allCases.map {
+                ($0, $0 == .logs ? "Activity" : $0.rawValue)
+            })
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Sky.Space.xl)
+            .padding(.vertical, Sky.Space.m)
             Hairline()
             VStack(alignment: .leading, spacing: 0) {
                 Text(state.settingsPane == .logs ? "Task activity" : state.settingsPane.rawValue)
                     .font(.system(size: 23, weight: .semibold))
                     .foregroundStyle(Sky.ink).accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, 20).padding(.top, 16)
+                    .padding(.horizontal, Sky.Space.xl).padding(.top, Sky.Space.l)
                 ScrollView {
                     VStack(spacing: Sky.Space.m) {
                         switch state.settingsPane {
@@ -50,13 +50,13 @@ struct SettingsView: View {
                         case .system: SystemPane(state: state)
                         }
                     }
-                    .padding(Sky.Space.l)
+                    .padding(.horizontal, Sky.Space.xl)
+                    .padding(.vertical, Sky.Space.l)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .overlayPanel()
         }
-        .background(Sky.raised)
+        .background(Sky.panel)
         .font(Sky.body)
         .tint(Sky.live)
         .buttonStyle(SkyButton())
