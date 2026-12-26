@@ -10,9 +10,8 @@ from math import exp, log
 from time import perf_counter
 from urllib.parse import parse_qs, urlsplit
 
-from ..providers._http import client, is_loopback
-from .jev import wire_answers, wire_questions
-from .structured import answers, validate
+from ..providers._http import client
+from .structured import answers, levels, validate
 
 
 # OpenDecider nano puts risky steps above harmless ones, but is timid about it:
@@ -29,6 +28,33 @@ def calibrate_risk(score, levels, model):
     if shift is None or not 0 < p < 1:
         return score
     return top / (1 + exp(-shift - log(p / (1 - p))))
+
+
+def wire_questions(questions):
+    """Typed questions as /v1/systemone writes them."""
+    items = {}
+    for q in questions:
+        item = {"instructions": q.instructions, "type": q.kind}
+        if q.kind == "predicate":
+            item["type"] = "noul"
+            if q.criteria:
+                item["criteria"] = dict(zip(("false", "true"), q.criteria))
+        elif q.kind == "choice":
+            item["criteria"] = dict(zip(q.options, q.criteria or q.options))
+        else:
+            item["criteria"] = levels(q)
+        items[q.name] = item
+    return items
+
+
+def wire_answers(payload):
+    """The `answers` object of a /v1/systemone reply as rows for `answers()`."""
+    rows = []
+    for name, row in payload["answers"].items():
+        if row["type"] == "noul":
+            row = {"type": "predicate", "probability": row["noul"]}
+        rows.append(dict(row, name=name))
+    return rows
 
 
 class SystemOneDecider:
@@ -83,14 +109,9 @@ class SystemOneDecider:
 def create(spec_rest, config):
     url, _, query = (spec_rest or config.base_url("systemone")).partition("?")
     options = parse_qs(query)
-    key = config.api_key("systemone")
-    if key is None and url.startswith("https://") and not is_loopback(url):
-        # The TypeSafe key belongs to a cloud account: never send it to a
-        # local process or over an unencrypted connection.
-        key = config.api_key("typesafe")
     return SystemOneDecider(
         url,
-        api_key=key,
+        api_key=config.api_key("systemone"),
         model=options.get("model", [""])[0],
         supports_images=options.get("images", ["0"])[0].lower() in ("1", "true", "yes"),
     )

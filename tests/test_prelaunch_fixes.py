@@ -10,7 +10,7 @@ from skydrift.commands import Command, parse_line
 from skydrift.config import Config
 from skydrift.decide.base import Answer, Question, risk
 from skydrift.decide.fake import FakeDecider
-from skydrift.decide.jev import wire_answers, wire_questions
+from skydrift.decide.systemone import wire_answers, wire_questions
 from skydrift.decide.local import LocalDecider
 from skydrift.decide.structured import answers, validate
 from skydrift.safety.gate import SafetyGate

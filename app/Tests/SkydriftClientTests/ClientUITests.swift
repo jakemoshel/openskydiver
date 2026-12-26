@@ -153,7 +153,7 @@ import Testing
         let gateway = BrainCatalog.choice(id: "vercel-ai-gateway")
         #expect(gateway.spec(model: "") == "vercel-ai-gateway:moonshotai/kimi-k3.1-pro")
         #expect(BrainCatalog.keyAccounts.contains("AI_GATEWAY_API_KEY"))
-        #expect(BrainCatalog.keyAccounts.contains("TYPESAFE_API_KEY") && BrainCatalog.keyAccounts.contains("SUBQ_API_KEY") && BrainCatalog.keyAccounts.contains("DEEPSEEK_API_KEY"))
+        #expect(!BrainCatalog.keyAccounts.contains("TYPESAFE_API_KEY") && BrainCatalog.keyAccounts.contains("SUBQ_API_KEY") && BrainCatalog.keyAccounts.contains("DEEPSEEK_API_KEY"))
         #expect(BrainCatalog.effectiveMode(.drive, brain: BrainCatalog.choice(id: "fake")) == .dryRun)
         #expect(BrainCatalog.effectiveMode(.drive, brain: BrainCatalog.chatGPT) == .drive)
     }
@@ -174,7 +174,7 @@ import Testing
 
     @Test func decisionModelsHaveTheDocumentedSpecs() {
         #expect(DecisionModel.allCases.map { $0.spec(server: "http://127.0.0.1:8000") }
-            == ["systemone:http://127.0.0.1:8000", "local", "openai:gpt-6-luna", "typesafe:jev-latest", "subq:subq-snap-1.3"])
+            == ["systemone:http://127.0.0.1:8000", "local", "openai:gpt-6-luna", "subq:subq-snap-1.3"])
         #expect(DecisionModel.standard == .server && DecisionModel.standard.name == "OpenDecider nano (local)")
         #expect(DecisionModel.server.spec(server: "nonsense") == "systemone:http://127.0.0.1:8000")
         #expect(DecisionModel.serverURL(" https://decide.example/ ") == "https://decide.example/")

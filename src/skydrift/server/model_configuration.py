@@ -74,8 +74,6 @@ def _text_decider(cfg: Config) -> str:
         return "built_in"
     if vendor in _OPENAI_DECISIONS:
         return _endpoint(_base(cfg, "openai", default=True))
-    if vendor in {"jev", "typesafe"}:
-        return _endpoint(_base(cfg, "typesafe") or "https://api.typesafe.ai/v1")
     if vendor == "subq":
         return _endpoint(_base(cfg, "subq"))
     if vendor == "structured":

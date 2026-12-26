@@ -17,7 +17,7 @@ from skydrift.config import Config
 from skydrift.decide import base as dq, get_decider
 from skydrift.decide.base import Answer
 from skydrift.decide.fake import FakeDecider
-from skydrift.decide.jev import wire_questions
+from skydrift.decide.systemone import wire_questions
 from skydrift.decide.local import LocalDecider
 from skydrift.decide.openai_decisions import question as openai_question
 from skydrift.decide.structured import StructuredDecider

@@ -22,7 +22,6 @@ A decision model answers small typed questions ("how risky is this click?", "is 
 | Your own checkpoint | Your server | No | None on this Mac | `systemone:<url>` |
 | [Cloudflare Clef](https://huggingface.co/Cloudflare/clef) (27B) | A data center GPU | Yes | Optional | `systemone:<url>?model=Cloudflare/clef&images=1` |
 | OpenAI Decisions | Cloud | Yes | `OPENAI_API_KEY` | `openai:gpt-6-luna` |
-| TypeSafe Jev | Cloud | Yes | `TYPESAFE_API_KEY` | `typesafe:jev-latest` |
 | SubQ Snap | Cloud | Yes | `SUBQ_API_KEY` | `subq:subq-snap-1.3` |
 
 OpenDecider nano is the default in the app and in the terminal. While it is not running, the built-in rules answer. To measure your own Mac, run `~/.skydrift/decider-venv/bin/opendecider bench-speed manjunathshiva/opendecider-nano`.
@@ -175,19 +174,17 @@ skydrift run --decider "systemone:http://127.0.0.1:30000?model=Cloudflare/clef&i
 
 ```bash
 export OPENAI_API_KEY=...      # then use openai:gpt-6-luna
-export TYPESAFE_API_KEY=...    # then use typesafe:jev-latest
 export SUBQ_API_KEY=...        # then use subq:subq-snap-1.3
 ```
 
 In the app, pick the model in **Settings > Decision model** and paste its key there.
 
-All three receive your screenshots. If you don't want screenshots to leave your Mac for these checks, use a local model.
+Both receive your screenshots. If you don't want screenshots to leave your Mac for these checks, use a local model.
 
 ## Keys for your own server
 
 - A server on this Mac (`127.0.0.1`, `localhost`, or `::1`) needs no key.
 - When your server requires a key, set `SYSTEMONE_API_KEY`. OpenSkyDiver sends it as a bearer token.
-- When `SYSTEMONE_API_KEY` is not set and the URL is a remote `https://` address, OpenSkyDiver sends `TYPESAFE_API_KEY` if you have one. It never sends that key to a local server or over plain `http://`. Set `SYSTEMONE_API_KEY` if the remote server is not TypeSafe's.
 
 ## Local model names
 

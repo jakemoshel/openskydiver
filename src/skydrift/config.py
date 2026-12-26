@@ -31,7 +31,6 @@ DEFAULT_KEY_ENVS: dict[str, list[str]] = {
     "deepseek": ["DEEPSEEK_API_KEY"],
     "openai-compatible": ["OPENAI_COMPATIBLE_API_KEY"],
     "deepgram": ["DEEPGRAM_API_KEY"],
-    "typesafe": ["TYPESAFE_API_KEY"],
     "subq": ["SUBQ_API_KEY"],
     "systemone": ["SYSTEMONE_API_KEY"],
     "dashscope": ["DASHSCOPE_API_KEY"],
