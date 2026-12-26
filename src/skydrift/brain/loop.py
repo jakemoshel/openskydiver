@@ -273,6 +273,7 @@ class Brain:
         self._done_summary: str | None = None
         self._asked: str | None = None
         self._last_dispatch_t: float | None = None
+        self._last_screen_action_t: float | None = None
         self._settled_dispatch_t: float | None = None
         self._watchers: list[asyncio.Task] = []  # app-response clocks, outlive their turn
         self._hold: asyncio.Event | None = None  # set = the next turn's commands may run
@@ -425,8 +426,11 @@ class Brain:
             return
         res = await self.executor.execute(cmd, frame)
         timing.dispatched_t = res.posted_t if res.posted_t is not None else self.clock.now()
-        if cmd.verb in SCREEN_ACTIONS and res.error in (None, "ax_uncertain"):  # any other error changed nothing to wait for
-            self._last_dispatch_t = timing.dispatched_t
+        if res.error in (None, "ax_uncertain"):
+            if cmd.verb in SCREEN_ACTIONS:
+                self._last_screen_action_t = timing.dispatched_t
+            if cmd.verb in MUTATING:
+                self._last_dispatch_t = timing.dispatched_t
         if self._observed_turns and cmd.verb in OBSERVED_ACTIONS and res.error in (None, "ax_uncertain"):
             after = self.clock.now() if cmd.verb == "wait" else timing.dispatched_t
             self._observe_after = (after, frame)
@@ -650,6 +654,7 @@ class Brain:
         a = self.tasks.active()
         hints = [*self.hints, *self._turn_hints(turn, frame)]
         seen = seen_size(self.provider, frame.width, frame.height)
+        last_action_t = self._last_screen_action_t
         context = build_context(
             task=self.task,
             frame=frame,
@@ -666,7 +671,7 @@ class Brain:
             dry_run=self.cfg.dry_run,
             space=self.space,
             seen=seen,
-            action_to_observation_s=obs_t - self._last_dispatch_t if self._last_dispatch_t is not None else None,
+            action_to_observation_s=obs_t - last_action_t if last_action_t is not None else None,
         )
         has_feedback = bool(self.feedback)
         self.feedback = []
