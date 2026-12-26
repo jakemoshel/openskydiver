@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 from urllib.parse import quote, quote_plus, urlsplit
 
-from .commands import OUTLINE_PRESETS, Command, validate_app_name, validate_url
+from .commands import Command, validate_app_name, validate_url
 from .live.resolve import exact_click_command
 from .safety.gate import is_browser_app
 from .safety.request import spoken_return
@@ -94,10 +94,8 @@ CLICK_TARGET_RE = re.compile(
     re.I,
 )
 ANNOTATION_TARGETS = (
-    ("circle", re.compile(r"^(?:circle|draw\s+(?:an?\s+)?(?:circle|oval|ellipse)\s+around)\s+(?:the\s+)?([^,;.!?]+)$", re.I)),
+    ("circle", re.compile(r"^(?:circle|draw\s+(?:a\s+)?circle\s+around)\s+(?:the\s+)?([^,;.!?]+)$", re.I)),
     ("box", re.compile(r"^(?:box|draw\s+(?:a\s+)?(?:box|rectangle)\s+around)\s+(?:the\s+)?([^,;.!?]+)$", re.I)),
-    *((verb, re.compile(rf"^draw\s+(?:a\s+)?{verb}\s+around\s+(?:the\s+)?([^,;.!?]+)$", re.I))
-      for verb in OUTLINE_PRESETS),
 )
 ROLE_SUFFIX_RE = re.compile(
     r"\s+(?:button|link|tab|field|box|checkbox|item|menu)$",
@@ -607,9 +605,8 @@ class FastPath:
         target = m.group(1).strip().strip("\"'“”")
         return target or None
 
-    @staticmethod
-    def extract_annotation_target(text: str) -> tuple[str, str] | None:
-        if NEGATION_RE.search(text or ""):
+    def extract_annotation_target(self, text: str) -> tuple[str, str] | None:
+        if self.has_negation(text):
             return None
         norm = strip_utterance(text)
         for verb, pattern in ANNOTATION_TARGETS:

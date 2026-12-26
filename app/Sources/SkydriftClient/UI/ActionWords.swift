@@ -28,7 +28,7 @@ public enum ActionWords {
         case .openBeside(let url): return "Opening \(SafeURL.host(of: url) ?? clipped(url)) beside this"
         case .pasteDrawing: return "Drawing"
         case .highlight: return "Highlighting"
-        case .say, .done, .note, .taskAdd, .taskActivate, .taskDone, .box, .circle, .outline, .label: return nil
+        case .say, .done, .note, .taskAdd, .taskActivate, .taskDone, .box, .circle, .label: return nil
         }
     }
 

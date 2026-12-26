@@ -2318,11 +2318,11 @@ class Session:
             return None
         self._cancel_speech_plan()
         command = parse_line(verb + " " + " ".join(str(element[k]) for k in ("x", "y", "w", "h")))
-        self.log("path", path=f"{verb} by name", chosen_by=source)
+        self.log("path", path="circle by name", chosen_by=source)
         outcomes = await self._run_direct_commands([command], gen, request=request)
         if outcomes and outcomes[-1].endswith("(ok)"):
             return RunResult("done", summary=f"Marked {target}.", commands=1)
-        return RunResult("error", error=f"Could not draw the {verb}.")
+        return RunResult("error", error="Could not draw the circle.")
 
     async def _fetch_ax_snapshot(self):
         """Fetch AX snapshot inside the utterance worker (never inside receive())."""

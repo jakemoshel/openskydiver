@@ -101,7 +101,7 @@ public final class BuddyModel: ObservableObject {
         }
 
         /// Teaching callouts follow the target app. Glance marks only flash briefly.
-        var isCallout: Bool { InkDraw.isCallout(shape) }
+        var isCallout: Bool { shape == "box" || shape == "label" || shape == "circleAnnotation" }
     }
 
     /// Words of a page the agent marked.

@@ -32,12 +32,10 @@ from urllib.parse import urlsplit
 from .act.keys import MODIFIERS, normalize_key, parse_combo
 from .diagram import parse_diagram
 
-OUTLINE_PRESETS = ("square", "triangle", "diamond")
-
 VERBS = {
     "move", "click", "double", "drag", "scroll", "type", "press", "hold", "release",
     "wait", "inspect", "say", "done", "task", "note", "point",
-    "box", "circle", *OUTLINE_PRESETS, "label", "copy_region", "tile", "open_app", "open_url", "open_beside", "read_page", "diagram", "highlight",
+    "box", "circle", "label", "copy_region", "tile", "open_app", "open_url", "open_beside", "read_page", "diagram", "highlight",
 }
 VERB_ALIASES = {
     "doubleclick": "double", "double_click": "double", "dblclick": "double",
@@ -48,7 +46,7 @@ VERB_ALIASES = {
 # Commands that change the outside world (used by safety and timing).
 MUTATING = {"click", "double", "drag", "type", "press", "hold", "scroll", "open_url", "open_beside", "diagram"}
 POINTER = {"move", "click", "double", "drag", "scroll", "inspect"}
-COORDINATE_VERBS = POINTER | {"box", "circle", *OUTLINE_PRESETS, "label", "copy_region"}
+COORDINATE_VERBS = POINTER | {"box", "circle", "label", "copy_region"}
 STRING_VERBS = {"type", "say", "done", "note", "point"}
 TILE_POSITIONS = {"left", "right", "max", "main"}
 FORBIDDEN_APP_SUBSTRINGS = ("/", "\\", "://", "..", ";", "|", "$", "`")
@@ -370,15 +368,15 @@ def parse_line(line: str, *, width: int | None = None, height: int | None = None
             return bad("inspect needs positive W H")
         return Command("inspect", {"x": v[0], "y": v[1], "w": v[2], "h": v[3]}, raw, index)
 
-    if verb in ("circle", *OUTLINE_PRESETS):
-        handoff = verb == "circle" and len(tokens) == 5 and tokens[-1] == "handoff"
+    if verb == "circle":
+        handoff = len(tokens) == 5 and tokens[-1] == "handoff"
         v = _nums(tokens[:4], 4) if len(tokens) == 4 or handoff else None
         if v is None:
-            return None if m.group(1)[0].isupper() and not (tokens and re.match(_NUM, tokens[0])) else bad(f"{verb} needs X Y W H")
+            return None if m.group(1)[0].isupper() and not (tokens and re.match(_NUM, tokens[0])) else bad("circle needs X Y W H")
         if v[2] <= 0 or v[3] <= 0:
-            return bad(f"{verb} needs positive W H")
+            return bad("circle needs positive W H")
         if not in_bounds(v[0], v[1]):
-            return bad(f"{verb} point outside screenshot")
+            return bad("circle point outside screenshot")
         args = dict(zip(("x", "y", "w", "h"), v))
         if handoff:
             args["handoff"] = True
@@ -583,9 +581,9 @@ def format_command(cmd: Command) -> str:
         return f"scroll {a['x']} {a['y']} {a['dx']} {a['dy']}"
     if cmd.verb == "inspect":
         return f"inspect {a['x']} {a['y']} {a['w']} {a['h']}"
-    if cmd.verb in ("circle", *OUTLINE_PRESETS):
+    if cmd.verb == "circle":
         tail = " handoff" if a.get("handoff") else ""
-        return f"{cmd.verb} {a['x']} {a['y']} {a['w']} {a['h']}{tail}"
+        return f"circle {a['x']} {a['y']} {a['w']} {a['h']}{tail}"
     if cmd.verb == "box":
         tail = f" {json.dumps(a['text'], ensure_ascii=False)}" if a.get("text") else ""
         return f"box {a['x']} {a['y']} {a['w']} {a['h']}{tail}"
@@ -610,7 +608,7 @@ def grid_to_frame(cmd: Command, width: int, height: int, grid: tuple[int, int] =
     for kx, ky in (("x", "y"), ("x1", "y1"), ("x2", "y2")):
         if kx in a:
             a[kx], a[ky] = grid_to_px(a[kx], width, grid[0]), grid_to_px(a[ky], height, grid[1])
-    if cmd.verb in {"inspect", "box", "circle", *OUTLINE_PRESETS, "copy_region"}:
+    if cmd.verb in {"inspect", "box", "circle", "copy_region"}:
         a["w"], a["h"] = grid_len_to_px(a["w"], width, grid[0]), grid_len_to_px(a["h"], height, grid[1])
     out = Command(
         cmd.verb,

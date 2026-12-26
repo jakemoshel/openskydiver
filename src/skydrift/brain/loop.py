@@ -22,10 +22,9 @@ from ..act.events import HeldState, OSEvent
 from ..act.executor import ExecResult
 from ..act.mapping import Mapping
 from ..clock import ActionTiming, SessionClock
-from ..commands import GRID, MUTATING, NORM1000, OUTLINE_PRESETS, Command, LineParser, Rejected, coordinate_space, parse_line, seen_size
+from ..commands import GRID, MUTATING, NORM1000, Command, LineParser, Rejected, coordinate_space, parse_line, seen_size
 from ..decide import base as dq
 from ..decide.base import Decider
-from ..fastpath import FastPath
 from ..live.resolve import _sanitize_text
 from ..providers import DisabledPlanner
 from ..providers.base import Message, Provider
@@ -382,16 +381,14 @@ class Brain:
             overlay_only = mark_request[1].lower() != "draw" or re.search(
                 r"\b(?:on (?:my|the|this) screen|(?:on|inside) the black box)\b", self.task, re.I
             )
-            if not overlay_only:
-                overlay_only = FastPath.extract_annotation_target(self.task) is not None
-            allowed = {"box", "circle", *OUTLINE_PRESETS, "label", "say", "done", "note", "inspect", "read_page"}
+            allowed = {"box", "circle", "label", "say", "done", "note", "inspect", "read_page"}
             opens_surface = cmd.verb in {"open_app", "open_url", "open_beside", "new_tab"} or (
                 cmd.verb == "press" and cmd.args.get("key") in {"cmd+t", "cmd+n"}
             )
             if (overlay_only and cmd.verb not in allowed) or opens_surface:
                 if assessment is not None:
                     assessment.cancel()
-                self.feedback.append("This request is for an on-screen annotation. Use an outline or label on the current screen.")
+                self.feedback.append("This request is for an on-screen annotation. Use box, circle or label on the current screen.")
                 self.confirmed.append(f"{cmd.as_written} (skipped: annotation only)")
                 return
         if cmd.verb == "point":

@@ -14,7 +14,7 @@ from ..act.events import held_from_names
 from ..act.executor import Executor, ExecResult
 from ..brain.loop import Brain
 from ..clock import ActionTiming
-from ..commands import MUTATING, OUTLINE_PRESETS, POINTER, Command, format_command, parse_line, seen_size
+from ..commands import MUTATING, POINTER, Command, format_command, parse_line, seen_size
 from ..diagram import excalidraw_clipboard
 from ..types import Frame
 from ..providers.base import Message
@@ -29,7 +29,7 @@ LAUNCH_CONTEXT_PENDING = "launch_context_pending"
 LAUNCH_COMMANDS = {"open_app", "open_url"}
 # Keep cleanup and informational replies available while an app is starting.
 APP_CONTEXT_COMMANDS = MUTATING | POINTER | LAUNCH_COMMANDS | {
-    "box", "circle", *OUTLINE_PRESETS, "copy_region", "highlight", "label", "read_page", "tile",
+    "box", "circle", "copy_region", "highlight", "label", "read_page", "tile",
 }
 NO_SPLIT = "no_split"  # its error (before the ":") for a browser that opened no split view
 # Client errors (the part before any ":") after which the planner looks again and tries
@@ -453,10 +453,10 @@ class WireSink(Executor):
         if cmd.verb == "say":
             await s.emit("say", text=cmd.args["text"])
             s.record_say(cmd.args["text"])
-        if cmd.verb in ("box", "circle", *OUTLINE_PRESETS):
+        if cmd.verb in ("box", "circle"):
             payload = dict(
                 kind=cmd.verb,
-                shape={"circle": "circleAnnotation", "box": "rect"}.get(cmd.verb, cmd.verb),
+                shape="circleAnnotation" if cmd.verb == "circle" else "rect",
                 rect=[cmd.args["x"], cmd.args["y"], cmd.args["w"], cmd.args["h"]],
                 params={k: cmd.args[k] for k in ("x", "y", "w", "h")},
                 color="#4285ff",

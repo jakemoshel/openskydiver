@@ -1,5 +1,4 @@
 import AppKit
-import SkydriftCore
 import SwiftUI
 
 /// Where callout captions go. Pure geometry, y grows downward.
@@ -145,62 +144,22 @@ extension View {
     }
 }
 
-/// An unfilled annotation around a screen-local target.
+/// An unfilled outline for an explicit `box` annotation.
 struct BoxView: View {
     let rect: CGRect  // screen-local, already outset
     let color: OverlayColor
-    var preset: OutlinePreset? = nil
     static let radius: CGFloat = 8
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let frame = outlineFrame
-        Group {
-            if preset == .triangle || preset == .diamond {
-                Color.clear.calloutStroke(polygon(in: frame.size), color, width: color.stroke)
-            } else {
-                let radius = preset == .square ? 0 : min(Self.radius, frame.height / 3)
-                let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-                shape.strokeBorder(color.edge, lineWidth: color.stroke + 2)
-                    .overlay { shape.inset(by: 1).strokeBorder(color.color, lineWidth: color.stroke) }
-            }
-        }
-        .frame(width: frame.width, height: frame.height)
-        .opacity(shown || reduceMotion ? 1 : 0)
-        .position(x: frame.midX, y: frame.midY)
-        .onAppear { withAnimation(.easeOut(duration: 0.15)) { shown = true } }
-    }
-
-    private var outlineFrame: CGRect {
-        switch preset {
-        case .square:
-            let side = max(rect.width, rect.height)
-            return CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side)
-        case .diamond:
-            return rect.insetBy(dx: -rect.width / 2, dy: -rect.height / 2)
-        case .triangle:
-            return CGRect(x: rect.minX - rect.width / 2, y: rect.minY - rect.height,
-                          width: rect.width * 2, height: rect.height * 2)
-        case nil:
-            return rect
-        }
-    }
-
-    private func polygon(in size: CGSize) -> Path {
-        let width = size.width, height = size.height
-        return Path { path in
-            path.move(to: CGPoint(x: width / 2, y: 0))
-            if preset == .diamond {
-                path.addLine(to: CGPoint(x: width, y: height / 2))
-                path.addLine(to: CGPoint(x: width / 2, y: height))
-                path.addLine(to: CGPoint(x: 0, y: height / 2))
-            } else {
-                path.addLine(to: CGPoint(x: width, y: height))
-                path.addLine(to: CGPoint(x: 0, y: height))
-            }
-            path.closeSubpath()
-        }
+        let shape = RoundedRectangle(cornerRadius: min(Self.radius, rect.height / 3), style: .continuous)
+        shape.strokeBorder(color.edge, lineWidth: color.stroke + 2)
+            .overlay { shape.inset(by: 1).strokeBorder(color.color, lineWidth: color.stroke) }
+            .frame(width: rect.width, height: rect.height)
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .position(x: rect.midX, y: rect.midY)
+            .onAppear { withAnimation(.easeOut(duration: 0.15)) { shown = true } }
     }
 }
 
@@ -293,13 +252,7 @@ struct CalloutsView: View {
                     case "box": BoxView(rect: target(i), color: color)
                     case "label", "circleAnnotation": EmptyView()
                     case "text": Text(i.text ?? "").font(Sky.strong).foregroundStyle(color.color).position(x: local(i.rect).midX, y: local(i.rect).midY)
-                    default:
-                        if let preset = OutlinePreset(rawValue: i.shape) {
-                            BoxView(rect: local(i.rect).insetBy(dx: -CalloutLayout.outset, dy: -CalloutLayout.outset),
-                                    color: color, preset: preset)
-                        } else {
-                            glance(i)
-                        }
+                    default: glance(i)
                     }
                 }
                 .transition(.opacity)

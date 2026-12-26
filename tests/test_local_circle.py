@@ -48,11 +48,6 @@ def test_named_circle_uses_ax_without_requesting_a_planner(monkeypatch):
 @pytest.mark.parametrize(("text", "shape"), [
     ("Draw a circle around Search", "circleAnnotation"),
     ("Draw a rectangle around Search", "rect"),
-    ("Draw an ellipse around Search", "circleAnnotation"),
-    ("Draw an oval around Search", "circleAnnotation"),
-    ("Draw a square around Search", "square"),
-    ("Draw a triangle around Search", "triangle"),
-    ("Draw a diamond around Search", "diamond"),
 ])
 @pytest.mark.parametrize("view_changed", [False, True])
 def test_drawing_final_reuses_only_current_prepared_controls(monkeypatch, text, shape, view_changed):
