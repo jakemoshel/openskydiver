@@ -1,5 +1,19 @@
 # Install or update OpenSkyDiver
 
+## Set up with a coding agent
+
+Paste this prompt into Codex, Claude Code, or another coding agent with Terminal access on your Mac. Voice setup requires Apple silicon and macOS 15 or later.
+
+```text
+Set up https://github.com/jakemoshel/openskydiver on my Mac.
+Follow AGENTS.md to build from source, install Parakeet with
+scripts/setup-local-ai.sh --voice-only, and launch the app.
+Verify voice input and guide me through permissions and sign-in.
+Keep all changes local.
+```
+
+You approve macOS permissions and sign in to your planner yourself. The agent can handle the build and setup without an Apple Developer account.
+
 OpenSkyDiver runs on Apple Silicon with macOS 14 or newer. Choose **Check for Updates…** in the app menu or right-click the menu bar icon. The check includes published previews and links to their release notes. A copy installed from a disk image can [update itself](#update-from-the-menu-bar). For a source build, follow the steps below to apply an update. You can also check the [public releases](https://github.com/jakemoshel/openskydiver/releases) or use **Watch → Custom → Releases** on GitHub for notifications. For an older release, use the app and disk image filenames listed on that release page.
 
 ## Build locally
@@ -11,6 +25,8 @@ git clone https://github.com/jakemoshel/openskydiver.git
 cd openskydiver
 make app
 codesign --verify --deep --strict app/build/OpenSkyDiver.app
+# Optional voice input requires uv and macOS 15 or later.
+scripts/setup-local-ai.sh --voice-only
 open app/build/OpenSkyDiver.app
 ```
 

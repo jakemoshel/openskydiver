@@ -6,6 +6,20 @@
 
 Ask OpenSkyDiver to open an app, find a control, or mark where to click. On Apple Silicon, the local voice and screen models can prepare supported actions while you speak. General and multi-step requests require a verified cloud planner and your consent.
 
+## Set up with a coding agent
+
+Paste this prompt into Codex, Claude Code, or another coding agent with Terminal access on your Mac. Voice setup requires Apple silicon and macOS 15 or later.
+
+```text
+Set up https://github.com/jakemoshel/openskydiver on my Mac.
+Follow AGENTS.md to build from source, install Parakeet with
+scripts/setup-local-ai.sh --voice-only, and launch the app.
+Verify voice input and guide me through permissions and sign-in.
+Keep all changes local.
+```
+
+You approve macOS permissions and sign in to your planner yourself. The agent can handle the build and setup without an Apple Developer account.
+
 [Install, update, or roll back](docs/install-update.md) · [Set up local models](docs/decision-models.md#local-speech-and-timing) · [Preview releases](https://github.com/jakemoshel/openskydiver/releases)
 
 ## Things to say
@@ -21,26 +35,26 @@ Ask OpenSkyDiver to open an app, find a control, or mark where to click. On Appl
 | "Tweet that I am talking to my Mac" | The post is filled in and waits for you |
 | "How do I export this as a PDF?" | It points at the right button on your screen |
 
-## Install from source
+## Manual installation from source
 
-An agent can run the commands below on an Apple Silicon Mac with macOS 14+, Apple's Command Line Tools, Git, and Python 3.11+ or uv. Clone into a local development directory outside file-sync folders.
+For manual setup, use an Apple silicon Mac with macOS 14+, Apple’s Command Line Tools, Git, and uv. Parakeet MLX requires macOS 15 or later. Clone into a local development directory outside file-sync folders.
 
 ```bash
 git clone https://github.com/jakemoshel/openskydiver.git
 cd openskydiver
 make app
+scripts/setup-local-ai.sh --voice-only
 open app/build/OpenSkyDiver.app
 ```
 
-The source build is locally signed or ad hoc signed. It is not notarized. An agent can build and launch it, but you grant Microphone, Screen Recording, and Accessibility in System Settings. Follow macOS's approval flow if it blocks the first launch. Enter any provider key in OpenSkyDiver's Model settings. Run `scripts/setup-local-ai.sh --voice-only` for local Parakeet v3 speech recognition on Apple silicon.
+The source build is locally signed or ad hoc signed. It is not notarized. An agent can build and launch it, but you grant Microphone, Screen Recording, and Accessibility in System Settings. Follow macOS's approval flow if it blocks the first launch. Enter any provider key in OpenSkyDiver's Model settings.
 
 For Parakeet v3 (8-bit MLX) and the Local Gate Model, run `scripts/setup-local-ai.sh` and then `scripts/run-local-ai.sh`. See [local model setup](docs/decision-models.md#local-speech-and-timing). Model weights are downloaded separately under their publishers' terms.
-
 
 ### First run
 
 1. Choose **Allow** beside each feature you want. Accessibility enables clicks and typing. Screen Recording enables visual guidance. Microphone is optional for speaking. Approve each request in macOS and reopen the app if asked.
-2. Download voice recognition if you want to speak. Choose a cloud planner in **Settings → Models**, connect your account or key, and review what the provider can receive.
+2. Check that Parakeet is ready if you want to speak. Choose a cloud planner in **Settings → Models**, connect your account or key, and review what the provider can receive.
 3. Open the menu bar panel and type **Open Calculator**. Try **Circle the black box** with a dark rectangle visible. Press **Esc twice** to stop an active task.
 
 Use **Permissions…** in the app menu to revisit setup. If access is missing, check **Settings → System** and run `make doctor`. [Agent instructions and troubleshooting](AGENTS.md)
