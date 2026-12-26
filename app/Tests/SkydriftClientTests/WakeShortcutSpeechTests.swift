@@ -4,6 +4,12 @@ import Testing
 @testable import SkydriftCore
 
 @Suite struct WakeShortcutSpeechTests {
+    @Test func busyRoomRequiresAnOpeningWakePhrase() {
+        #expect(ParakeetVoiceEngine.wakeRequest("Hey Open Sky Diver, go back.") == "go back.")
+        #expect(ParakeetVoiceEngine.wakeRequest("Can you open Gmail?") == nil)
+        #expect(ParakeetVoiceEngine.wakeRequest("Try saying Hey OpenSkyDiver, go back.") == nil)
+    }
+
     @Test func matchesOnlyExplicitCompleteSafeCommands() {
         #expect(WakeShortcutSpeech.candidate("Hey OpenSkyDiver, open Notes.") == "open notes")
         #expect(WakeShortcutSpeech.candidate("Hey OpenSkyDrive, open Notes.") == "open notes")

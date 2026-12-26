@@ -229,6 +229,82 @@ def clean_dictation(text: str) -> str:
     return s
 
 
+# "Can you" and question marks alone are poor evidence on an open microphone.
+_SCREEN_REFERENCE = re.compile(
+    r"\b(?:screens?|windows?|tabs?|pages?|apps?|buttons?|menus?|settings|folders?|files?|"
+    r"documents?|emails?|inbox|messages?|notifications?|links?|downloads?|browser|"
+    r"chrome|safari|finder|notes|calendar|gmail|linkedin|youtube|github|google|netflix|spotify|"
+    r"mirroring|text with|selected text|search field|slack|terminal|desktop|clipboard|icons?|search bar|"
+    r"website|cursor|pdf|[\w-]+\.(?:com|org|net|io|dev))\b", re.I,
+)
+_DEVICE_ACTION = re.compile(
+    r"^(?:click|double[- ]click|right[- ]click|scroll|zoom|reload|refresh|undo|redo|paste|"
+    r"reopen|minimi[sz]e|maximi[sz]e|type|dictate|press|highlight|circle|select|"
+    r"go back|go forward|cut this line|cancel the current task|launch|navigate to|switch to|"
+    r"show (?:me )?the (?:other|previous|next|second|first) one|"
+    r"search for|search online|look up|take a screenshot|"
+    r"enter full screen|leave full screen|summari[sz]e|translate|draft|compose|"
+    r"(?:explain|read|describe|copy|open|close|show|expand|move) (?:this|that|it))\b", re.I,
+)
+_SCREEN_REQUEST = re.compile(
+    r"^(?:open|go to|pull up|bring|take me to|close|show|hide|check|find|search|"
+    r"look at|read|explain|tell me|describe|move|put|copy|cut|save|change|edit|create|start|"
+    r"reply|write|send|play|pause|what|where|which|how|why|who|when|is|are|can i|do i)\b", re.I,
+)
+_SOCIAL = re.compile(
+    r"^(?:(?:text|send|write|call) me\b|(?:pass|hand|bring|give) me (?:the|a) |"
+    r"(?:open|close) (?:the |a |this |that )?(?:door|gate|bottle)|"
+    r"(?:what|how|where|why|when) (?:did|do|will|would|are|were) you\b|"
+    r"(?:are|were|did|do|have|will) you\b|what(?:'s| is) for (?:lunch|dinner)|"
+    r"(?:hey |hi )?[\w'-]+[, ]+\s*(?:can|could|would) you\b)", re.I,
+)
+_LITERAL = re.compile(r"^(?:type|dictate|say|write|send|text|reply|compose|draft|search)\b", re.I)
+
+
+def hands_free_request(text: str, fastpath: FastPath, *, app: str = "", answering: bool = False,
+                       dictating: bool = False, paused: bool = False) -> str | None:
+    """Filter microphone input before it can invalidate a running task."""
+    raw = text.strip()
+    if WAKE_RE.match(raw):
+        return raw
+
+    def action(sentence: str) -> str:
+        lead = re.sub(r"^(?:all right|alright|actually|yeah|uh|um)\b[, ]*", "", sentence, flags=re.I)
+        return re.sub(r"^help me (?:to )?", "", ALL_LEADIN_RE.sub("", lead), flags=re.I).strip()
+
+    def command(sentence: str) -> bool:
+        body = action(sentence)
+        if not body or _SOCIAL.match(body):
+            return False
+        return bool(
+            _DEVICE_ACTION.match(body) or FOCUSED_STRONG_COMMAND_RE.match(body)
+            or (_SCREEN_REQUEST.match(body) and _SCREEN_REFERENCE.search(body))
+            or fastpath.is_shortcut_like(sentence, app=app, has_paused_task=paused)
+            or is_visual_guidance(sentence)
+        )
+
+    parts = re.split(r"(?<=[.!?])\s+", raw)
+    first = parts[0]
+    body = action(first)
+    if command(first) or (_LITERAL.match(body) and not _SOCIAL.match(body)):
+        # Preserve dictated content and multi-step instructions.
+        if (len(parts) == 2 and not _LITERAL.match(body) and _SOCIAL.match(action(parts[1]))
+                and not fastpath.has_negation(raw)):
+            return first
+        return raw
+    if len(parts) > 1:
+        # Salvage only standalone navigation, never quoted or negated speech.
+        last = parts[-1]
+        if (re.match(r"^(?:can|could|would) you (?:go to|open|show)\b", last, re.I)
+                and command(last) and not fastpath.has_negation(raw)
+                and not re.search(r'["“”]|\b(?:said|says|say|asked|told|never|instead|example)\b', raw, re.I)):
+            return last
+        return None
+    if (answering or dictating) and not _SOCIAL.match(body) and not raw.endswith("?"):
+        return raw
+    return None
+
+
 async def _judged_addressed(text: str, decider: Decider | None, timeout_s: float) -> bool | None:
     """What the decision model says; None when there is none or it does not answer."""
     # If FakeDecider has no explicit addressed_to_agent override, fall through to heuristic.

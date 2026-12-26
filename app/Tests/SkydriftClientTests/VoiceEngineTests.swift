@@ -224,6 +224,35 @@ import Testing
         #expect(texts.count == 1)
     }
 
+    @Test func aNewHoldRecordsWhileThePreviousFinalIsStillTranscribing() async {
+        let e = engine()
+        e.mode = .holdToTalk
+        e.endOfSpeechPause = 2
+        e.quickCommandPause = 0.65
+        var finals: [String] = []
+        e.onTranscript = { text, context, _ in
+            #expect(context.deliberate)
+            finals.append(text)
+        }
+        await transcriber.hold()
+        e.keyDown()
+        await wait("first hold") { e.state == .hearing }
+        say([loud, loud])
+        e.keyUp()
+        await wait("first transcription") { e.state == .transcribing }
+        e.keyDown()
+        await wait("second hold") { e.state == .hearing }
+        say([loud] + Array(repeating: quiet, count: 12) + [loud])
+        await transcriber.release()
+        await wait("first delivery") { finals.count == 1 }
+        #expect(e.isOn && e.state == .hearing)
+        e.keyUp()
+        e.keyUp()
+        await wait("second delivery") { e.state == .off && finals.count == 2 }
+        #expect(finals.last == "loud=\(2 * VoiceAudio.chunk) all=\(14 * VoiceAudio.chunk)")
+        #expect(source.emit == nil)
+    }
+
     @Test func modelFailureIsReportedAndRetried() async {
         final class Attempts: @unchecked Sendable { var n = 0 }
         let attempts = Attempts(), t = transcriber

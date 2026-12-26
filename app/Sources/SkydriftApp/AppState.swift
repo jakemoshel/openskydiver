@@ -48,6 +48,9 @@ final class AppState: ObservableObject {
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
     @Published var decider: DecisionModel { didSet { defaults.set(decider.rawValue, forKey: "decider") } }
     @Published var deciderServer: String { didSet { defaults.set(deciderServer, forKey: "deciderServer") } }
+    @Published var requireWakePhrase: Bool {
+        didSet { defaults.set(requireWakePhrase, forKey: "requireWakePhrase") }
+    }
     @Published var activation: ParakeetVoiceEngine.Mode {
         didSet {
             defaults.set(activation.rawValue, forKey: "activation")
@@ -181,6 +184,7 @@ final class AppState: ObservableObject {
         let localDecider = BrainLaunch.localEndpoint(savedDeciderServer) != nil
         decider = savedDecider == .server ? .server : .builtIn
         deciderServer = localDecider ? savedDeciderServer : DecisionModel.defaultServer
+        requireWakePhrase = defaults.bool(forKey: "requireWakePhrase")
         activation = stored("activation", .handsFree)
         voice = ParakeetVoiceEngine(version: .parakeetMLX)
         mouseSpeed = stored("mouseSpeed", .fast)

@@ -92,7 +92,8 @@ public enum AdaptivePause {
         "maximize", "zoom in", "zoom out", "stop", "cancel",
     ]
 
-    public static func seconds(for partial: String?, base: Double = ParakeetVoiceEngine.defaultEndOfSpeechPause) -> Double {
+    public static func seconds(for partial: String?, base: Double = ParakeetVoiceEngine.defaultEndOfSpeechPause,
+                               quickCommand: Double? = nil) -> Double {
         guard let partial else { return base }
         let words = partial
             .lowercased()
@@ -101,7 +102,7 @@ public enum AdaptivePause {
         guard let last = words.last else { return base }
         let normalized = words.joined(separator: " ")
         if instantCommands.contains(normalized) {
-            return base
+            return quickCommand ?? base
         }
         if danglingWords.contains(last) {
             return max(base, danglingPause)
@@ -155,6 +156,12 @@ public final class ParakeetVoiceEngine: ObservableObject {
     /// Silence that ends an utterance, seconds. The detector works in 256 ms
     /// steps, so the default closes after two silent steps.
     public var endOfSpeechPause = defaultEndOfSpeechPause
+    /// Optional shorter silence for a stable, complete hands-free command.
+    public var quickCommandPause: Double?
+
+    public nonisolated static func wakeRequest(_ text: String) -> String? {
+        WakeShortcutSpeech.speechBody(text, deliberate: false)
+    }
     nonisolated public static let defaultEndOfSpeechPause = 0.38
 
     /// Fires as soon as speech is detected, with the app it is about.
@@ -224,6 +231,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
         var partialSamples = 0
         /// Most recent partial transcript for this utterance, for adaptive endpointing.
         var latestPartial: String?
+        var latestPartialSamples = 0
         var confidentPreview: String?
         var sentPrediction: String?
         var sentStablePrefix: String?
@@ -546,7 +554,11 @@ public final class ParakeetVoiceEngine: ObservableObject {
                 pending.removeFirst(pendingOffset)
                 pendingOffset = 0
             }
-            let currentPause = AdaptivePause.seconds(for: utterance?.latestPartial, base: endOfSpeechPause)
+            // A stale "scroll down" must not cut off a longer instruction if
+            // recognition is behind or partial transcription has stopped.
+            let current = utterance?.latestPartialSamples == utterance?.samples.count
+            let currentPause = AdaptivePause.seconds(for: utterance?.latestPartial, base: endOfSpeechPause,
+                                                     quickCommand: current ? quickCommandPause : nil)
             let event: SpeechEvent?
             do {
                 event = try await detector.process(chunk, pause: currentPause)
@@ -613,7 +625,9 @@ public final class ParakeetVoiceEngine: ObservableObject {
         let heldEnabled = u.deliberate && onHeldShortcutPreview != nil && heldShortcutsAvailable()
         let checkStop = onControlPartial != nil && interruptibleWorkActive()
         let speechPreviewEnabled = u.deliberate && usesMLX && onSpeechPreview != nil && speechPreviewsAvailable()
-        guard rollingControl || onPartial != nil || checkStop || wakeEnabled || heldEnabled ||
+        // Only sample the opening seconds solely for quick commands.
+        let checkQuickCommand = !u.deliberate && quickCommandPause != nil && u.samples.count <= 4 * VoiceAudio.sampleRate
+        guard checkQuickCommand || rollingControl || onPartial != nil || checkStop || wakeEnabled || heldEnabled ||
                 speechPreviewEnabled else { return }
         // Keep the normal cadence for ambient speech. Once a wake phrase is
         // visible, sample each audio chunk to confirm the command sooner.
@@ -654,6 +668,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
                 self.utterance?.latestPartial = text
                 self.utterance?.confidentPreview = nil
             }
+            self.utterance?.latestPartialSamples = samples.count
             if self.onControlPartial?(text) == true || controlOnly { return }
             self.onPartial?(text)
             // A callback can synchronously clear this utterance.
@@ -831,7 +846,7 @@ enum WakeShortcutSpeech {
         firstMatchRange(wakeRegex, in: text) != nil
     }
 
-    private static func speechBody(_ text: String, deliberate: Bool) -> String? {
+    fileprivate static func speechBody(_ text: String, deliberate: Bool) -> String? {
         if let wake = firstMatchRange(wakeRegex, in: text) {
             return text[wake.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
         }
