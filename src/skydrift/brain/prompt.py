@@ -6,6 +6,7 @@ from ..types import Frame
 OVERLAY_GUIDANCE = """When a visible detail helps answer a question, mark it even if the user didn't ask you to draw.
 For example, circle the control that fixes an error or box the two values being compared. Keep labels short and clear of the target.
 Use the latest frame. Skip marks for ordinary actions, off-screen or uncertain targets, or when the user wants text only.
+For "show me where to click", "which button should I use" or "point me to Settings", mark the current screen only. Never click or navigate. Requests to show files, pages or search results still allow navigation.
 A mark never authorizes a click. Avoid repeating a mark already shown for this request."""
 
 SYSTEM_PROMPT = """You are OpenSkyDiver, an agent that operates a macOS computer for the user by emitting short command lines. Each line is executed the moment you finish writing it, while you keep writing.

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from .decide import base as dq
 from .decide.base import Decider
-from .fastpath import WAKE_ADDRESS, FastPath, strip_utterance
+from .fastpath import WAKE_ADDRESS, FastPath, is_visual_guidance, strip_utterance
 from .safety.request import ABOUT_THE_BOX_RE, is_ai_chat_app, message_for_here
 
 # Explicit imperatives, commands, wake words, or direct computer actions.
@@ -278,7 +278,7 @@ async def is_addressed_to_agent(
         return judged is True
     elif focused_is_text:
         return True
-    if is_order(s) or _is_focused_rule_command(s):
+    if is_visual_guidance(s) or is_order(s) or _is_focused_rule_command(s):
         return True
     after_discourse = DISCOURSE_LEADIN_RE.sub("", s).strip()
     if after_discourse and after_discourse != s and IMPERATIVE_RE.search(after_discourse):
@@ -376,6 +376,9 @@ async def route_utterance(
 
     if fp.extract_annotation_target(raw) is not None:
         return RouteDecision(addressed=True, mode="shortcut", text=raw, reason="local_annotation")
+
+    if is_visual_guidance(raw):
+        return RouteDecision(addressed=True, mode="vision_cua", text=raw, reason="visual_guidance")
 
     click_target = fp.extract_click_target(raw)
     if click_target is not None:

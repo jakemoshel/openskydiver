@@ -509,3 +509,19 @@ def test_planner_points_with_overlay_strokes_only(monkeypatch):
             await session.close()
 
     asyncio.run(run())
+
+
+def test_visual_guidance_blocks_planner_actions(monkeypatch):
+    for task in ("show me where to click", "which button should I use?", "point me to Settings",
+                 "draw an arrow from Search to Filters", "show me the Search button"):
+        brain, _, _, _ = make('click 50 35\npress cmd+t\ncircle 10 20 100 50\ndone "Marked"\n',
+                              dry_run=False, max_turns=1)
+        actions = []
+
+        async def execute(command, frame):
+            actions.append(command.verb)
+            return ExecResult(command, posted_t=brain.clock.now())
+
+        monkeypatch.setattr(brain.executor, "execute", execute)
+        asyncio.run(brain.run(task))
+        assert actions == ["circle", "done"], task

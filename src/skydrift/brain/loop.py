@@ -384,8 +384,12 @@ class Brain:
             r"connect\b.+\b(?:with (?:a\s+)?(?:line|arrow)|on (?:my|the|this) screen)\b)",
             self.task, re.I,
         )
-        if mark_request or segment_request:
-            overlay_only = segment_request or mark_request[1].lower() != "draw" or re.search(
+        # Import lazily because live.agent loads brain.prompt during fastpath initialization.
+        from ..fastpath import is_visual_guidance
+
+        guidance = bool(segment_request) or is_visual_guidance(self.task)
+        if guidance or mark_request:
+            overlay_only = guidance or mark_request[1].lower() != "draw" or re.search(
                 r"\b(?:on (?:my|the|this) screen|(?:on|inside) the black box)\b", self.task, re.I
             )
             allowed = {"box", "circle", *SEGMENT_ANNOTATIONS, "label", "say", "done", "note", "inspect", "read_page"}

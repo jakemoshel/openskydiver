@@ -11,7 +11,11 @@ from skydrift.server.session import Session
 from skydrift.types import Frame
 
 
-def test_named_circle_uses_ax_without_requesting_a_planner(monkeypatch):
+@pytest.mark.parametrize("request_text", [
+    "circle the Search button", "show me the Search button", "point me to the Search button",
+    "Where is the Search button?", "Please mark the Search button.",
+])
+def test_named_circle_uses_ax_without_requesting_a_planner(monkeypatch, request_text):
     async def run():
         s = Session(Config(decider="local"))
         s.ring.push(Frame(b"jpg", 640, 480, 0, meta={"display": 1}))
@@ -28,10 +32,10 @@ def test_named_circle_uses_ax_without_requesting_a_planner(monkeypatch):
         monkeypatch.setattr(s, "emit", emit)
         monkeypatch.setattr(s, "start", no_planner)
         try:
-            s._prepare_speech({"text": "circle the Search button", "app_pid": 7})
+            s._prepare_speech({"text": request_text, "app_pid": 7})
             assert s._speech_plan is None
             await s._process_utterance({
-                "text": "circle the Search button", "app_pid": 7, "display": 1,
+                "text": request_text, "app_pid": 7, "display": 1,
                 "ax_snapshot": {"display": 1, "frame": [640, 480], "elements": [
                     {"role": "AXButton", "title": "Search", "x": 10, "y": 20, "w": 80, "h": 30},
                 ]},
