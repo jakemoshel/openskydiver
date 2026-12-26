@@ -38,7 +38,8 @@ from .stream_retirement import PlannerStreamRetirement
 
 OBSERVED_MAX_TURNS = 240
 OBSERVED_MAX_SECONDS = 45 * 60
-OBSERVED_ACTIONS = MUTATING | {"move", "release", "open_app", "tile", "highlight", "wait"}
+SCREEN_ACTIONS = MUTATING | {"open_app", "tile", "highlight"}
+OBSERVED_ACTIONS = SCREEN_ACTIONS | {"move", "release", "wait"}
 DEICTIC = re.compile(r"\b(this|that|these|those|here|there|it)\b", re.I)
 
 
@@ -424,7 +425,7 @@ class Brain:
             return
         res = await self.executor.execute(cmd, frame)
         timing.dispatched_t = res.posted_t if res.posted_t is not None else self.clock.now()
-        if cmd.verb in MUTATING and res.error in (None, "ax_uncertain"):  # any other error changed nothing to wait for
+        if cmd.verb in SCREEN_ACTIONS and res.error in (None, "ax_uncertain"):  # any other error changed nothing to wait for
             self._last_dispatch_t = timing.dispatched_t
         if self._observed_turns and cmd.verb in OBSERVED_ACTIONS and res.error in (None, "ax_uncertain"):
             after = self.clock.now() if cmd.verb == "wait" else timing.dispatched_t
@@ -665,6 +666,7 @@ class Brain:
             dry_run=self.cfg.dry_run,
             space=self.space,
             seen=seen,
+            action_to_observation_s=obs_t - self._last_dispatch_t if self._last_dispatch_t is not None else None,
         )
         has_feedback = bool(self.feedback)
         self.feedback = []
