@@ -42,6 +42,13 @@ def test_circle_scales_both_position_and_size():
     assert isinstance(parse_line("circle 100 200 50 25 extra"), Rejected)
 
 
+def test_outline_presets_preserve_shape_when_scaling():
+    for preset in ("square", "triangle", "diamond"):
+        outline = cmd(f"{preset} 100 200 50 25", width=1001, height=1001)
+        assert grid_to_frame(outline, 2000, 1000).raw == f"{preset} 200 200 100 25"
+        assert isinstance(parse_line(f"{preset} 100 200 50 25 handoff"), Rejected)
+
+
 def test_lenient_forms():
     assert cmd("- click 10, 20").args["x"] == 10
     assert cmd("1. click(10, 20)").args["y"] == 20

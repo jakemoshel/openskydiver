@@ -731,7 +731,11 @@ public struct ConfirmRequest: Codable, Equatable, Sendable {
 }
 
 public struct InkDraw: Codable, Equatable, Sendable {
-    public var shape: String  // circle | circleAnnotation | rect | arrow | line | text | label | box | clear
+    public var shape: String
+
+    public static func isCallout(_ shape: String) -> Bool {
+        shape == "box" || shape == "label" || shape == "circleAnnotation" || OutlinePreset(rawValue: shape) != nil
+    }
     public var params: JSONValue
     public var color: String?
     public var ttl_ms: Int?

@@ -900,11 +900,12 @@ public final class ClientSession {
         follower.follow(mark, from: shape)
     }
 
-    /// `box` and `label` as ink; nil for other commands.
+    /// Convert a drawing command to overlay ink.
     static func callout(_ c: Command) -> InkDraw? {
         switch c {
-        case .circle(let x, let y, let w, let h):
-            return InkDraw(shape: "circleAnnotation", params: [
+        case .circle(let x, let y, let w, let h), .outline(_, let x, let y, let w, let h):
+            let shape = c.verb == "circle" ? "circleAnnotation" : c.verb
+            return InkDraw(shape: shape, params: [
                 "x": .number(Double(x)), "y": .number(Double(y)),
                 "w": .number(Double(w)), "h": .number(Double(h)),
             ], ttlMs: calloutMs)
@@ -924,7 +925,7 @@ public final class ClientSession {
     /// they come from.
     static func taught(_ i: InkDraw, kind: String?) -> InkDraw {
         let shape = kind == "box" || kind == "label" ? kind! : i.shape
-        guard shape == "box" || shape == "label" || shape == "circleAnnotation" else { return i }
+        guard InkDraw.isCallout(shape) else { return i }
         return InkDraw(shape: shape, params: i.params, ttlMs: calloutMs, text: i.text, frameSeq: i.frame_seq)
     }
 
