@@ -34,13 +34,13 @@ struct OverlayRootView: View {
             Color.clear
             let ink = model.ink.filter { screen.frame.contains(CGPoint(x: $0.rect.midX, y: $0.rect.midY)) }
             let callouts = CalloutsView(ink: ink, origin: origin, visible: screen.visible, color: model.overlayColor)
-            let circles = ink.filter { $0.shape == "circleAnnotation" }
+            let strokes = ink.filter { $0.shape == "circleAnnotation" || $0.strokeEnd != nil }
             let labels = callouts.captions.filter { $0.ink.shape == "label" }
             let reply = replyPlacement
             callouts
             MarksView(marks: model.marks.filter { screen.frame.contains(CGPoint(x: $0.shape.page.midX, y: $0.shape.page.midY)) }, origin: origin, color: model.overlayColor)
             // Load the local renderer when the panel opens, before the first mark.
-            AnnotationView(circles: circles, labels: labels, reply: reply, origin: origin, color: model.overlayColor)
+            AnnotationView(strokes: strokes, labels: labels, reply: reply, origin: origin, color: model.overlayColor)
                 .frame(width: screen.frame.width, height: screen.frame.height)
             OverlayCursorLayer(cursor: model.cursor, screenFrame: screen.frame, origin: origin, color: model.overlayColor)
         }

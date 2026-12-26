@@ -92,6 +92,7 @@ public final class BuddyModel: ObservableObject {
         public var rect: CGRect  // global points
         public var until: Double
         public var text: String?
+        var strokeEnd: CGPoint?
 
         public init(shape: String, rect: CGRect, until: Double, text: String? = nil) {
             self.shape = shape
@@ -101,7 +102,7 @@ public final class BuddyModel: ObservableObject {
         }
 
         /// Teaching callouts follow the target app. Glance marks only flash briefly.
-        var isCallout: Bool { shape == "box" || shape == "label" || shape == "circleAnnotation" }
+        var isCallout: Bool { shape == "box" || shape == "label" || shape == "circleAnnotation" || strokeEnd != nil }
     }
 
     /// Words of a page the agent marked.

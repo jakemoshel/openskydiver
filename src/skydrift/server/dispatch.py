@@ -14,7 +14,7 @@ from ..act.events import held_from_names
 from ..act.executor import Executor, ExecResult
 from ..brain.loop import Brain
 from ..clock import ActionTiming
-from ..commands import MUTATING, POINTER, Command, format_command, parse_line, seen_size
+from ..commands import MUTATING, POINTER, SEGMENT_ANNOTATIONS, Command, format_command, parse_line, seen_size
 from ..diagram import excalidraw_clipboard
 from ..types import Frame
 from ..providers.base import Message
@@ -28,7 +28,7 @@ APP_NOT_INSTALLED = "app_not_installed"  # the client's error for an unknown app
 LAUNCH_CONTEXT_PENDING = "launch_context_pending"
 LAUNCH_COMMANDS = {"open_app", "open_url"}
 # Keep cleanup and informational replies available while an app is starting.
-APP_CONTEXT_COMMANDS = MUTATING | POINTER | LAUNCH_COMMANDS | {
+APP_CONTEXT_COMMANDS = MUTATING | POINTER | LAUNCH_COMMANDS | SEGMENT_ANNOTATIONS | {
     "box", "circle", "copy_region", "highlight", "label", "read_page", "tile",
 }
 NO_SPLIT = "no_split"  # its error (before the ":") for a browser that opened no split view
@@ -466,6 +466,17 @@ class WireSink(Executor):
             if cmd.args.get("text"):
                 payload["text"] = cmd.args["text"]
             await s.emit("ink.draw", **payload)
+            return ExecResult(cmd, posted_t=s.clock.now())
+        if cmd.verb in SEGMENT_ANNOTATIONS:
+            await s.emit(
+                "ink.draw",
+                kind=cmd.verb,
+                shape=cmd.verb,
+                params={"x": cmd.args["x1"], "y": cmd.args["y1"], "x2": cmd.args["x2"], "y2": cmd.args["y2"]},
+                color="#4285ff",
+                ttl_ms=2500,
+                **ink,
+            )
             return ExecResult(cmd, posted_t=s.clock.now())
         if cmd.verb == "label":
             await s.emit(

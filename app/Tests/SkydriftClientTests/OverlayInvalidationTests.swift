@@ -230,7 +230,7 @@ import WebKit
 
         let view = WKWebView(frame: .zero)
         let coordinator = AnnotationView.Coordinator()
-        let key = AnnotationView.SpecKey(circles: circles, labels: labels, reply: reply, origin: .zero, color: .cyan)
+        let key = AnnotationView.SpecKey(strokes: circles, labels: labels, reply: reply, origin: .zero, color: .cyan)
 
         // First update builds spec.
         #expect(coordinator.update(key, in: view) == true)
@@ -243,17 +243,17 @@ import WebKit
         #expect(coordinator.specBuildCount == 1)
 
         // Changing color, reply, or circles triggers a rebuild.
-        let newColorKey = AnnotationView.SpecKey(circles: circles, labels: labels, reply: reply, origin: .zero, color: .amber)
+        let newColorKey = AnnotationView.SpecKey(strokes: circles, labels: labels, reply: reply, origin: .zero, color: .amber)
         #expect(coordinator.update(newColorKey, in: view) == true)
         #expect(coordinator.specBuildCount == 2)
 
-        let noReplyKey = AnnotationView.SpecKey(circles: circles, labels: labels, reply: nil, origin: .zero, color: .amber)
+        let noReplyKey = AnnotationView.SpecKey(strokes: circles, labels: labels, reply: nil, origin: .zero, color: .amber)
         #expect(coordinator.update(noReplyKey, in: view) == true)
         #expect(coordinator.specBuildCount == 3)
 
         // Verify spec payload structure and empty-rect filtering.
         let emptyCircle = BuddyModel.Ink(shape: "circleAnnotation", rect: .zero, until: .infinity)
-        let spec = AnnotationView.SpecKey(circles: [circles[0], emptyCircle], labels: [labels[0]], reply: reply, origin: CGPoint(x: 10, y: 20), color: .cyan).buildSpec()
+        let spec = AnnotationView.SpecKey(strokes: [circles[0], emptyCircle], labels: [labels[0]], reply: reply, origin: CGPoint(x: 10, y: 20), color: .cyan).buildSpec()
         #expect(spec["root"] as? String == "overlay")
         let elements = spec["elements"] as? [String: [String: Any]]
         let overlayChildren = elements?["overlay"]?["children"] as? [String]
@@ -261,5 +261,23 @@ import WebKit
         let circleProps = elements?[circles[0].id.uuidString]?["props"] as? [String: Any]
         #expect(circleProps?["x"] as? CGFloat == circles[0].rect.minX - 10)
         #expect(circleProps?["y"] as? CGFloat == circles[0].rect.minY - 20)
+    }
+
+    @Test func connectorPreservesDirectionAndUsesScreenLocalCoordinates() {
+        var arrow = BuddyModel.Ink(shape: "arrow", rect: CGRect(x: 190, y: 160, width: 0, height: 0), until: .infinity)
+        arrow.strokeEnd = CGPoint(x: 130, y: 150)
+        let spec = AnnotationView.SpecKey(strokes: [arrow], labels: [], reply: nil,
+                                          origin: CGPoint(x: 100, y: 120), color: .cyan).buildSpec()
+        let elements = spec["elements"] as? [String: [String: Any]]
+        let connector = elements?[arrow.id.uuidString]
+        let props = connector?["props"] as? [String: Any]
+
+        #expect(arrow.isCallout)
+        #expect(connector?["type"] as? String == "Connector")
+        #expect(props?["arrow"] as? Bool == true)
+        #expect(props?["fromX"] as? CGFloat == 90)
+        #expect(props?["fromY"] as? CGFloat == 40)
+        #expect(props?["targetX"] as? CGFloat == 30)
+        #expect(props?["targetY"] as? CGFloat == 30)
     }
 }

@@ -12,6 +12,7 @@ const circle = z.object({
   height: z.number().positive(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
   stroke: z.number().positive().max(4),
+  variation: z.number().min(0).max(1),
 });
 
 const placement = {
@@ -21,6 +22,9 @@ const label = z.object({
   ...placement, fromX: z.number(), fromY: z.number(), targetX: z.number(), targetY: z.number(),
   color: z.string().regex(/^#[0-9a-f]{6}$/i),
 });
+const connector = circle.pick({ color: true, stroke: true, variation: true }).extend({
+  fromX: z.number(), fromY: z.number(), targetX: z.number(), targetY: z.number(), arrow: z.boolean(),
+});
 const reply = z.object({ ...placement, height: z.number().nonnegative(), below: z.boolean() });
 
 const catalog = defineCatalog(schema, {
@@ -28,21 +32,23 @@ const catalog = defineCatalog(schema, {
   components: {
     Overlay: { props: z.object({}), slots: ["default"] },
     Circle: { props: circle },
+    Connector: { props: connector },
     Label: { props: label },
     Reply: { props: reply },
   },
 });
 
 // Stable geometry keeps a mark from changing shape as its frame updates.
-function ringPath(x: number, y: number, width: number, height: number): string {
+function ringPath(x: number, y: number, width: number, height: number, variation: number): string {
   const rx = width / 2 + 5;
   const ry = height / 2 + 5;
   const cx = x + width / 2;
   const cy = y + height / 2;
-  const wobble = Math.min(2, rx * 0.09, ry * 0.09);
+  const wobble = Math.min(3, rx * 0.09, ry * 0.09);
+  const phase = variation * 2 * Math.PI;
   const points = Array.from({ length: 16 }, (_, i) => {
-    const t = i * Math.PI / 8 - 0.2;
-    const drift = wobble * (0.65 * Math.sin(3 * t + 0.4) + 0.35 * Math.cos(5 * t));
+    const t = i * Math.PI / 8 + phase;
+    const drift = wobble * (0.65 * Math.sin(3 * t + phase) + 0.35 * Math.cos(5 * t - phase));
     return [cx + (rx + drift) * Math.cos(t), cy + (ry + drift) * Math.sin(t)] as const;
   });
   const last = points[points.length - 1];
@@ -57,19 +63,21 @@ function ringPath(x: number, y: number, width: number, height: number): string {
   return `M ${(previous[0] + last[0]) / 2} ${(previous[1] + last[1]) / 2} ${segments.join(" ")} Z`;
 }
 
-function arrowPath(fromX: number, fromY: number, toX: number, toY: number): string {
+function connectorPath(fromX: number, fromY: number, toX: number, toY: number, arrow: boolean, curve: number): string {
   const dx = toX - fromX;
   const dy = toY - fromY;
   const length = Math.hypot(dx, dy);
   if (length < 4) return "";
-  const bend = Math.min(9, length * 0.14);
+  const bend = Math.min(18, length * 0.14) * curve;
   const cx = (fromX + toX) / 2 - dy * bend / length;
   const cy = (fromY + toY) / 2 + dx * bend / length;
+  const shaft = `M ${fromX} ${fromY} Q ${cx} ${cy} ${toX} ${toY}`;
+  if (!arrow) return shaft;
   const heading = Math.atan2(toY - cy, toX - cx);
   const tip = Math.min(10, length * 0.3);
   const wingA = [toX - tip * Math.cos(heading + 0.48), toY - tip * Math.sin(heading + 0.48)];
   const wingB = [toX - tip * Math.cos(heading - 0.48), toY - tip * Math.sin(heading - 0.48)];
-  return `M ${fromX} ${fromY} Q ${cx} ${cy} ${toX} ${toY} M ${wingA[0]} ${wingA[1]} L ${toX} ${toY} L ${wingB[0]} ${wingB[1]}`;
+  return `${shaft} M ${wingA[0]} ${wingA[1]} L ${toX} ${toY} L ${wingB[0]} ${wingB[1]}`;
 }
 
 function InkStroke({ path, color, width, draws = false }: { path: string; color: string; width: number; draws?: boolean }) {
@@ -86,15 +94,22 @@ const { registry } = defineRegistry(catalog, {
     Circle: ({ props }) => {
       const parsed = circle.safeParse(props);
       if (!parsed.success) return null;
-      const { x, y, width, height, color, stroke } = parsed.data;
-      return <InkStroke path={ringPath(x, y, width, height)} color={color} width={Math.min(stroke + 0.5, 4)} draws />;
+      const { x, y, width, height, color, stroke, variation } = parsed.data;
+      return <InkStroke path={ringPath(x, y, width, height, variation)} color={color} width={Math.min(stroke + 0.5, 4)} draws />;
+    },
+    Connector: ({ props }) => {
+      const parsed = connector.safeParse(props);
+      if (!parsed.success) return null;
+      const { fromX, fromY, targetX, targetY, arrow, color, stroke, variation } = parsed.data;
+      const curve = variation < 0.5 ? -0.45 - variation : 0.45 + variation - 0.5;
+      return <InkStroke path={connectorPath(fromX, fromY, targetX, targetY, arrow, curve)} color={color} width={stroke} draws />;
     },
     Label: ({ props }) => {
       const parsed = label.safeParse(props);
       if (!parsed.success) return null;
       const { x, y, width, text, fromX, fromY, targetX, targetY, color } = parsed.data;
       return <>
-        <InkStroke path={arrowPath(fromX, fromY, targetX, targetY)} color={color} width={1.5} />
+        <InkStroke path={connectorPath(fromX, fromY, targetX, targetY, true, 0.5)} color={color} width={1.5} />
         <div className="label" style={{ left: x, top: y, width }}>
           <span>{text}</span>
         </div>

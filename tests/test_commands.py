@@ -42,6 +42,15 @@ def test_circle_scales_both_position_and_size():
     assert isinstance(parse_line("circle 100 200 50 25 extra"), Rejected)
 
 
+def test_overlay_segments_scale_and_validate_both_endpoints():
+    for verb in ("arrow", "line"):
+        segment = cmd(f"{verb} 800 400 100 200", width=1001, height=1001)
+        assert grid_to_frame(segment, 2000, 1000).raw == f"{verb} 1600 400 200 200"
+        assert isinstance(parse_line(f"{verb} 800 400 1001 200", width=1001, height=1001), Rejected)
+        assert isinstance(parse_line(f"{verb} 800 400 800 400"), Rejected)
+        assert isinstance(parse_line(f"{verb} 800 400 100 200 extra"), Rejected)
+
+
 def test_lenient_forms():
     assert cmd("- click 10, 20").args["x"] == 10
     assert cmd("1. click(10, 20)").args["y"] == 20

@@ -16,6 +16,7 @@ Ask OpenSkyDiver to open an app, find a control, or mark where to click. On Appl
 | "Open the first paper" | It opens as a web page, which loads faster than the PDF |
 | "Split the window and open Excalidraw" | The paper stays on the left, and the canvas opens on the right |
 | "Circle the black box" | It marks the dark rectangle on the current display |
+| "Draw an arrow from Search to Filters" | It draws a curved arrow between the visible controls |
 | "Show my pull requests in vLLM" | Your own pull requests open on GitHub |
 | "Tweet that I am talking to my Mac" | The post is filled in and waits for you |
 | "How do I export this as a PDF?" | It points at the right button on your screen |
