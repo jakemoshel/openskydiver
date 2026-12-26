@@ -16,6 +16,8 @@ def main() -> None:
         import numpy as np
         from mlx_audio.stt.utils import load_model
 
+        # Bound reusable buffers left by varying utterance lengths while the worker is idle.
+        mx.set_cache_limit(128 * 1024 * 1024)
         engine = load_model(str(model))
         engine.generate(mx.zeros((16000,)), verbose=False)
     print("{}", flush=True)
