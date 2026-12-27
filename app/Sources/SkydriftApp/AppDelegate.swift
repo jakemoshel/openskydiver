@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let overlay = state.overlay
         overlay.pill.onToggle = { [weak self] in self?.state.toggle() }
         overlay.pill.menu = { [weak self] in self?.contextMenu() }
-        overlay.show(hidesPillWhenIdle: true)
+        overlay.show(hidesPillWhenIdle: false)
         overlay.add(popover.panel)
         overlay.model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.updateIcon() }.store(in: &changes)
         state.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.state.syncPill() }.store(in: &changes)
@@ -118,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         hotkey = replacement
         if shortcut != state.shortcut { state.shortcut = shortcut }
         state.shortcutTaken = false
-        state.overlay.pill.hint = "Turn on, \(shortcut.text)"
+        state.overlay.pill.hint = "Start listening · Drag to move · Right-click for options"
     }
 
     @objc private func statusItemClicked() {
