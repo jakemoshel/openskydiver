@@ -248,6 +248,14 @@ private struct VoicePane: View {
                 }
             }
             VoiceModelView(voice: state.voice)
+            DisclosureGroup("Voice diagnostics") {
+                LabeledContent("Microphone", value: String(describing: state.voice.state).capitalized)
+                LabeledContent("Wake shortcuts", value: state.session?.supportsWakeShortcutPreview == true ? "Supported" : "Unavailable")
+                LabeledContent("Hold to Talk shortcuts", value: state.session?.supportsHeldShortcutPreview == true ? "Supported" : "Unavailable")
+                Button("Show local logs in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([AppLog.folder.appendingPathComponent("app.log.jsonl")])
+                }
+            }
         }
         Card {
             HStack(alignment: .lastTextBaseline) {

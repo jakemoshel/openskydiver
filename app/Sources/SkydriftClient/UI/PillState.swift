@@ -23,8 +23,6 @@ public enum PillState: Equatable {
     static let height: CGFloat = 32
     static let confirmSize = CGSize(width: 360, height: 64)
     static let widest: CGFloat = 360
-    /// Fixed, so the pill stands still while words arrive.
-    static let hearingWidth: CGFloat = 280
 
     /// Room around the text: side padding, the mark, the gap and Stop.
     /// The Line runs along the bottom edge and takes none.
@@ -48,7 +46,9 @@ public enum PillState: Equatable {
         }
         switch self {
         case .idle, .listening: return CGSize(width: 180, height: Self.height)
-        case .hearing: return CGSize(width: Self.hearingWidth, height: Self.height)
+        case .hearing(let text):
+            let width = Self.width(of: text) + Layout.padding + Layout.mark + 2 * Layout.gap + Layout.stopButton + Layout.stopMargin
+            return CGSize(width: min(Self.widest, max(280, ceil(width))), height: width > Self.widest ? 48 : Self.height)
         case .preparing(let text), .reply(let text), .stopped(let text): return fit(text, in: 148...Self.widest)
         case .control: return fit(text, in: 148...Self.widest)
         case .heard(let text): return fit(text, extra: Layout.mark + Layout.gap, in: 220...Self.widest)

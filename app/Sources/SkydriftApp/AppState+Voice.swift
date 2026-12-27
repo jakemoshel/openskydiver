@@ -69,6 +69,15 @@ extension AppState {
         }
         voice.onNote = { AppLog.shared.write($0) }
         voice.onSpeechStarted = { [weak self] app in self?.speechStarted(app) }
+        voice.onPartial = { [weak self] text in
+            guard let self, !self.answering else { return }
+            let held = self.voice.mode == .holdToTalk
+            let words = held ? text : ParakeetVoiceEngine.wakeRequest(text)
+            let visible = words?.isEmpty == false
+            if let words, visible { self.overlay.model.partialTranscript(words) }
+            else { self.overlay.model.partialTranscript("Listening") }
+            AppLog.shared.write("voice id=\(self.voice.activeUtteranceID ?? 0) preview visible=\(visible)")
+        }
         voice.onSpeechPreview = { [weak self] text, app, stable, _, focus in
             guard let self, !self.answering else { return }
             self.session?.sendSpeechPreview(text, app: app, stablePrefix: stable, gateOnly: true, focus: focus)
@@ -162,7 +171,6 @@ extension AppState {
         spokenDraftConfirmation = confirmation?.prompt.isDraftSend == true ? confirmation?.id : nil
         let deliberate = voice.mode == .holdToTalk
         overlay.model.speechStarted(deliberate: deliberate)
-        // Keep the listening state and Send control without running partial ASR for interim words.
         overlay.model.partialTranscript("Listening")
         if spokenDraftConfirmation != nil { return }
         // Talking over a question never approves it. A running task keeps
@@ -175,6 +183,7 @@ extension AppState {
         let needsWake = requireWakePhrase && !context.deliberate
         let body = needsWake ? ParakeetVoiceEngine.wakeRequest(text) : text
         guard let body, !body.isEmpty else {
+            AppLog.shared.write("voice id=\(context.utteranceID ?? 0) ignored missing wake request")
             answering = false
             spokenDraftConfirmation = nil
             overlay.model.clearHearing()
@@ -208,7 +217,10 @@ extension AppState {
         }
         heard(text, spoken: true)
         overlay.model.transcript(text, deliberate: context.deliberate || needsWake)
-        if status == .connected, session?.sendTranscript(text, context: context, ax: ax) == true { return }
+        if status == .connected, session?.sendTranscript(text, context: context, ax: ax) == true {
+            AppLog.shared.write("voice id=\(context.utteranceID ?? 0) submitted")
+            return
+        }
         AppLog.shared.write("words kept until the brain answers: it is not connected")
         send(later: text)
     }

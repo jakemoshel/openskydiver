@@ -1,5 +1,11 @@
 # Build log
 
+## 2026-12-27 · Speaking feedback and diagnostics
+
+Held and wake-addressed speech now shows local Parakeet previews in a two-line pill. Stable quick commands can finish after 650 ms and longer punctuated requests after 1.1 seconds. Unfinished requests keep the two-second window. The popover links to history and Voice settings links to the local log. Voice events record timing, cancellation and delivery without audio or words.
+
+The Swift suite passed (394 tests reported) and 2,302 Python tests passed. Timing and display checks used synthetic input.
+
 ## 2026-12-27 · Multichannel microphone conversion
 
 Two capture attempts delivered digital silence. A synthetic 48 kHz tone using the built-in microphone’s three unknown channel labels also converted to zeros. Explicitly selecting input channel zero restored the tone in the 16 kHz speech and 24 kHz live formats. The stereo and discrete three-channel regression cases passed. A live call still needs a user-initiated mic check.

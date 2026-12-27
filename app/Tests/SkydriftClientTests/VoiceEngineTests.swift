@@ -97,6 +97,8 @@ import Testing
     @Test func oneUtteranceGoesThroughEveryState() async {
         let e = engine()
         var log: [String] = [], texts: [String] = [], contexts: [VoiceContext] = [], snapshots: [AXResult?] = []
+        var notes: [String] = []
+        e.onNote = { notes.append($0) }
         e.onSpeechStarted = { log.append("start \($0?.name ?? "-")") }
         e.prefetchAX = { app in log.append("ax"); return AXResult(queryID: "q", app: app?.name, elements: []) }
         e.onTranscript = { log.append("text"); texts.append($0); contexts.append($1); snapshots.append($2) }
@@ -122,6 +124,10 @@ import Testing
         let heard = contexts.first?.heard
         #expect(heard?.speech_ms == 5 * 256 && heard?.pause_ms == 380)
         #expect((heard?.stt_ms ?? -1) >= 0 && (heard?.wait_ms ?? -1) >= (heard?.stt_ms ?? 0))
+        #expect(notes.contains { $0.contains("id=1 start mode=handsFree") })
+        #expect(notes.contains { $0.contains("end pause_ms=380") })
+        #expect(notes.contains { $0.contains("delivery stt_ms=") && $0.contains("wait_ms=") })
+        #expect(!notes.contains { $0.contains("loud=") || $0.contains("Notes") })
         #expect(snapshots.first??.query_id == "q")
         #expect(log == ["start Notes", "ax", "text"])
         await wait("listening again") { e.state == .listening }

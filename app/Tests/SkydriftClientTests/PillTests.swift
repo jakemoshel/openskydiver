@@ -138,7 +138,7 @@ import Testing
         #expect(model.pill == .acting("Dry run: opening simulated"))
     }
 
-    @Test func wordsStreamInWithoutMovingThePillOrTalkingOverTheUser() {
+    @Test func wordsExpandToTwoLinesWithoutTalkingOverTheUser() {
         model.micOn = true
         var sizes: [CGSize] = []
         for words in ["open", "open the second", String(repeating: "open the second result ", count: 9)] {
@@ -147,7 +147,9 @@ import Testing
             #expect(model.pill.announcement == nil && model.pill.lineColor == Sky.live)
             sizes.append(model.pill.size)
         }
-        #expect(sizes.allSatisfy { $0 == CGSize(width: 280, height: 32) })
+        #expect(sizes.first == CGSize(width: 280, height: 32))
+        #expect(sizes.last == CGSize(width: 360, height: 48))
+        #expect(model.stableWords == 3)
         #expect(PillState.listening.announcement == "Listening" && PillState.heard("hi").announcement == "Heard hi")
         model.partialTranscript("")
         #expect(model.hearing != nil)  // nothing new was understood

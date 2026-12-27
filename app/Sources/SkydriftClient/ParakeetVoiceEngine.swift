@@ -107,6 +107,10 @@ public enum AdaptivePause {
         if danglingWords.contains(last) {
             return max(base, danglingPause)
         }
+        if let quickCommand {
+            if WakeShortcutSpeech.candidate(partial, deliberate: true) != nil { return quickCommand }
+            if words.count >= 3, let end = partial.last, ".?!".contains(end) { return min(base, 1.1) }
+        }
         return base
     }
 }
@@ -383,6 +387,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
     /// microphone on and ready for the next sentence.
     public func discardCurrentUtterance() {
         guard let u = utterance else { return }
+        note(u, "discarded")
         utterance = nil
         if u.sentPrediction != nil || u.sentWakeShortcut != nil { onSpeechPreviewCancelled?() }
         u.ax.cancel()
@@ -531,6 +536,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
         session += 1
         clearPending()
         preRoll = []
+        if let utterance { note(utterance, "cancelled microphone closed") }
         utterance?.ax.cancel()
         if utterance?.sentPrediction != nil || utterance?.sentWakeShortcut != nil { onSpeechPreviewCancelled?() }
         utterance = nil
@@ -613,7 +619,6 @@ public final class ParakeetVoiceEngine: ObservableObject {
 
     private func handle(_ event: SpeechEvent?, chunk: [Float], pause: Double) {
         if event == .started, utterance == nil {
-            onNote?("speech detector started an utterance")
             beginUtterance()
         }
         utterance?.samples += chunk
@@ -635,6 +640,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
         utteranceCount += 1
         // Detection lags the first sound, so the chunk before it is kept too.
         let (id, mine, epoch) = (utteranceCount, session, cancelEpoch)
+        onNote?("voice id=\(id) start mode=\(mode.rawValue)")
         utterance = Utterance(id: id, deliberate: mode == .holdToTalk, app: app, previewEpoch: epoch, focused: focused,
                               ax: Task { await prefetchAX?(app) }, samples: preRoll)
         // AX can outlast several chunks. Await it outside the recognizer's
@@ -675,8 +681,14 @@ public final class ParakeetVoiceEngine: ObservableObject {
         let (mine, epoch) = (session, cancelEpoch)
         let samples = rollingControl ? Array(u.samples.suffix(Self.controlTailSamples)) : u.samples
         partialUtterance = u.id
-        let reading = Task {
-            try? await models.transcriber.transcribe(samples).trimmingCharacters(in: .whitespacesAndNewlines)
+        let started = ContinuousClock.now
+        let reading = Task { [weak self] () -> String? in
+            do {
+                return try await models.transcriber.transcribe(samples).trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch {
+                self?.note(u, "preview failed")
+                return nil
+            }
         }
         utterance?.fullAudioReading = usesMLX && !rollingControl ? reading : nil
         partial = Task { [weak self] in
@@ -715,7 +727,10 @@ public final class ParakeetVoiceEngine: ObservableObject {
             }
             self.utterance?.latestPartialSamples = samples.count
             if self.onControlPartial?(text) == true || controlOnly { return }
-            self.onPartial?(text)
+            if self.utterance?.previewEnded == false {
+                self.note(u, "preview stt_ms=\(Self.milliseconds(.now - started)) stable=\(self.utterance?.latestPartial != nil)")
+                self.onPartial?(text)
+            }
             // A callback can synchronously clear this utterance.
             guard self.canPreview(id: u.id, session: mine, epoch: epoch), !Task.isCancelled else { return }
             if wakeEnabled || heldEnabled {
@@ -796,6 +811,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
         guard var u = utterance else { return }
         utterance = nil
         u.ended = .now
+        note(u, "end pause_ms=\(Int(((u.pause ?? 0) * 1000).rounded()))")
         defer { refreshState() }
         guard u.samples.count >= Self.minSamples, let models else {
             onNote?("dropped a sound of \(Self.milliseconds(u.samples)) ms: too short")
@@ -836,11 +852,14 @@ public final class ParakeetVoiceEngine: ObservableObject {
         let asked = ContinuousClock.now
         // Audio only appends within one utterance. Even one more sample requires a fresh decode.
         if u.partialSamples == u.samples.count, let words = await u.fullAudioReading?.value, !words.isEmpty {
+            note(u, "final source=preview")
             text = words
         } else {
+            note(u, "final source=decode")
             do {
                 text = try await models.transcriber.transcribe(u.samples).trimmingCharacters(in: .whitespacesAndNewlines)
             } catch {
+                note(u, "final failed")
                 if epoch == cancelEpoch { onError?("Transcription failed: \(error.localizedDescription)") }
                 return nil
             }
@@ -861,11 +880,12 @@ public final class ParakeetVoiceEngine: ObservableObject {
         context.heard = HeardTiming(speechMS: Self.milliseconds(u.samples), pauseMS: u.pause.map { Int(($0 * 1000).rounded()) },
                                     waitMS: Self.milliseconds(u.ended.map { .now - $0 } ?? speech.stt),
                                     sttMS: Self.milliseconds(speech.stt))
+        note(u, "delivery stt_ms=\(Self.milliseconds(speech.stt)) wait_ms=\(context.heard?.wait_ms ?? 0)")
         onTranscript?(speech.text, context, ax)
     }
 
     private func note(_ u: Utterance, _ what: String) {
-        onNote?("speech of \(Self.milliseconds(u.samples)) ms: \(what)")
+        onNote?("voice id=\(u.id) audio_ms=\(Self.milliseconds(u.samples)) \(what)")
     }
 
     private static func milliseconds(_ samples: [Float]) -> Int { samples.count * 1000 / VoiceAudio.sampleRate }

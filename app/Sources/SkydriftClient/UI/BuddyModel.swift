@@ -143,6 +143,7 @@ public final class BuddyModel: ObservableObject {
     @Published private(set) var notice: Notice?
     @Published private(set) var heard: Heard?
     /// The words so far of a sentence the user has not finished.
+    @Published private(set) var stableWords = 0
     @Published public private(set) var hearing: String?
     /// Plain words for the running command.
     @Published private(set) var acting: String?
@@ -320,6 +321,10 @@ public final class BuddyModel: ObservableObject {
     /// What the user said so far. Only the pill and the command bar show it.
     public func partialTranscript(_ text: String) {
         guard !text.isEmpty else { return }
+        let previous = (hearing ?? "").split(whereSeparator: \.isWhitespace)
+        let words = text.split(whereSeparator: \.isWhitespace)
+        let stable = zip(previous, words).prefix { $0.0 == $0.1 }.count
+        if stableWords != stable { stableWords = stable }
         if hearing != text { hearing = text }
     }
 

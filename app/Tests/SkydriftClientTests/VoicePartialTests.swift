@@ -593,10 +593,12 @@ import Testing
     }
 
     @Test func quickPauseRequiresAnExactCommand() {
+        #expect(AdaptivePause.seconds(for: "Find my calendar.", base: 2, quickCommand: 0.65) == 1.1)
+        #expect(AdaptivePause.seconds(for: "Find it for...", base: 2, quickCommand: 0.65) == 2)
         for partial: String? in [nil, "", "Can you text", "it will", "this one is extremely", "scroll down and"] {
             #expect(AdaptivePause.seconds(for: partial, base: 2, quickCommand: 0.65) == 2)
         }
-        for command in ["Scroll down.", "Go back", "Stop!", "cancel"] {
+        for command in ["Scroll down.", "Go back", "Stop!", "cancel", "Open Notes", "Hey OpenSkyDiver, open Finder"] {
             #expect(AdaptivePause.seconds(for: command, base: 2, quickCommand: 0.65) == 0.65)
         }
     }

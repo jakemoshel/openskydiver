@@ -93,7 +93,13 @@ struct PillView: View {
         case .hearing(let text):
             HStack(spacing: PillState.Layout.gap) {
                 listeningMark
-                label(text, cut: .head).frame(maxWidth: .infinity, alignment: .leading)
+                let words = text.split(whereSeparator: \.isWhitespace)
+                let split = text == "Listening" ? words.count : min(model.stableWords, words.count)
+                let prefix = words.prefix(split).joined(separator: " ")
+                let suffix = words.dropFirst(split).joined(separator: " ")
+                (Text(prefix).foregroundColor(Sky.ink) + Text((prefix.isEmpty || suffix.isEmpty ? "" : " ") + suffix).foregroundColor(Sky.ink2))
+                    .font(Sky.body).lineLimit(2).truncationMode(.head)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button { model.onCommitSpeech?() } label: {
                     Image(systemName: "arrow.up")
                         .font(.system(size: 11, weight: .bold))

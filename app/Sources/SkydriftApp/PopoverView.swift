@@ -54,6 +54,10 @@ struct PopoverView: View {
                 .foregroundStyle(Sky.ink)
             Spacer(minLength: 0)
             statusBadge
+            Button { open(.history) } label: {
+                Image(systemName: "clock.arrow.circlepath").frame(width: 26, height: 26)
+            }
+            .buttonStyle(.plain).accessibilityLabel("Task history").help("Task history")
         }
         .padding(.horizontal, 4)
         .frame(height: 26)

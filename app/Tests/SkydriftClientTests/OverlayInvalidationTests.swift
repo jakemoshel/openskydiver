@@ -98,6 +98,7 @@ import WebKit
         let model = BuddyModel()
         model.set(state: .working, text: "Clicking Save")
         model.partialTranscript("open safari")
+        model.partialTranscript("open safari")  // The second matching reading stabilizes the words.
         model.requestConfirm(id: "c1", summary: "click 10 20 [Delete]", countdown: 10)
         model.hoverConfirm(true)
 
