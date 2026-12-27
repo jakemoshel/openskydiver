@@ -462,3 +462,17 @@ def test_consecutive_shortcuts_have_separate_local_traces(tmp_path):
             assert all(row["location"] == "local" and row["outcome"] == "ok" for row in actions)
 
     asyncio.run(run())
+
+
+def test_task_events_never_round_or_coerce_another_tasks_id():
+    async def run():
+        async with client() as (ws, s):
+            task = s.tasks.add("keep running")
+            for invalid in (True, task.id + 0.5, "0_1"):
+                await send(ws, "task.finish", task_id=invalid)
+                await until(ws, "error", code="bad_event")
+                assert s.tasks.active() == task
+            await send(ws, "task.finish", task_id=str(task.id))
+            await until(ws, "task.updated", state="done")
+
+    asyncio.run(run())

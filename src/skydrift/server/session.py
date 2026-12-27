@@ -1050,7 +1050,11 @@ class Session:
             case "ax.result":
                 self.resolve(d["query_id"], d)
             case "task.activate" | "task.dismiss" | "task.finish":
-                key = int(d["task_id"])
+                key = d["task_id"]
+                if isinstance(key, str) and key.isascii() and key.isdecimal():
+                    key = int(key)
+                if type(key) is not int:
+                    raise ValueError("invalid task ID")
                 if not self.tasks.get(key):
                     raise ValueError("unknown task")
                 if self.current == key or (
