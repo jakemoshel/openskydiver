@@ -1,5 +1,7 @@
 # Latency
 
+For the current Parakeet MLX and DeepSeek Gateway setup, run `python3 scripts/latency-report.py SESSION.jsonl` on a local session. Compare local commands and cloud turns separately. The logged pause is a configured threshold. Measure actual last sound to action independently.
+
 The historical benchmark numbers below were measured on one Mac: Apple M4, 10 cores, 16 GB of memory, macOS 27.2.1, at commit `f72478e` on 2026-12-16 (IST). Routes that have not been run say so and give the command that measures them.
 
 ## What is measured and what is not

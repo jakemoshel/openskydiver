@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let overlay = state.overlay
         overlay.pill.onToggle = { [weak self] in self?.state.toggle() }
         overlay.pill.menu = { [weak self] in self?.contextMenu() }
-        overlay.show(hidesPillWhenIdle: false)
+        overlay.show(hidesPillWhenIdle: !state.showIdleVoiceTab)
         overlay.add(popover.panel)
         overlay.model.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.updateIcon() }.store(in: &changes)
         state.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.state.syncPill() }.store(in: &changes)

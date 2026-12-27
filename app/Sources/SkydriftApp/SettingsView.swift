@@ -228,6 +228,11 @@ private struct VoicePane: View {
                 SkySegments("Activation", selection: $state.activation, options: [(.handsFree, "Hands-free"), (.holdToTalk, "Hold to talk")])
             }
             Hairline()
+            SettingRow(title: "Show Voice tab when idle", note: "Keep Start on screen when the microphone is off.") {
+                Toggle("Show Voice tab when idle", isOn: $state.showIdleVoiceTab)
+                    .toggleStyle(.switch).controlSize(.small).labelsHidden()
+            }
+            Hairline()
             if state.activation == .handsFree && !state.liveVideo {
                 SettingRow(title: "Require wake phrase", note: "In busy rooms, start each request with “Hey OpenSkyDiver”.") {
                     Toggle("Require wake phrase", isOn: $state.requireWakePhrase)

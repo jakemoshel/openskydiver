@@ -259,6 +259,22 @@ import Testing
         body(AppState(defaults: defaults, history: nil))
     }
 
+    @Test func idleVoiceTabChangesImmediatelyAndSurvivesRelaunch() {
+        withState { state in
+            #expect(state.showIdleVoiceTab)
+            let pill = state.overlay.pill
+            pill.show(hidesWhenIdle: !state.showIdleVoiceTab)
+            defer { pill.hide() }
+            #expect(pill.panel.isVisible)
+            state.showIdleVoiceTab = false
+            #expect(!pill.panel.isVisible)
+            #expect(!AppState(defaults: state.defaults, history: nil).showIdleVoiceTab)
+            state.showIdleVoiceTab = true
+            #expect(pill.panel.isVisible)
+            #expect(AppState(defaults: state.defaults, history: nil).showIdleVoiceTab)
+        }
+    }
+
     @Test func aTypedRequestStaysInTheBoxUntilTheBrainIsConnected() {
         withState { s in
             s.status = .connecting

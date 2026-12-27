@@ -824,3 +824,47 @@ def test_preference_meaning_is_plain_text(meaning):
     fp = FastPath()
     fp.preferences["home"] = meaning
     assert fp.apply_preferences("open home") == f"open {meaning}"
+
+
+@pytest.mark.parametrize("words", [
+    "don't switch to tab three", "type switch to tab three", "switch to tab 9",
+    "switch to tab twelve", "switch to tab three or four", "switch to tab number nine",
+    "switch to second tab or third", "switch to tab two and buy it", "go to the first tab tomorrow",
+])
+def test_browser_shortcuts_require_exact_intent(words):
+    assert not FastPath().is_shortcut_like(words, app="Safari")
+    assert FastPath().match(words, app="Safari") is None
+
+
+def test_numbered_tab_is_browser_only():
+    assert FastPath().match("switch to tab three", app="Terminal") is None
+
+
+@pytest.mark.parametrize(("words", "keys"), [
+    ("switch to tab three", ["cmd", "3"]),
+    ("Hey OpenSkyDiver, switch over to tab number four, please.", ["cmd", "4"]),
+    ("switch over to the previous tab", ["ctrl", "shift", "tab"]),
+    ("switch over to the next tab", ["ctrl", "tab"]),
+    ("open up a new tab", ["cmd", "t"]),
+    ("restore the last closed tab", ["cmd", "shift", "t"]),
+    ("scroll to the top", ["home"]),
+    ("go to the bottom of this page", ["end"]),
+    ("scroll one page up", ["pageup"]),
+    ("scroll down a page", ["pagedown"]),
+    ("go back a page", ["cmd", "["]),
+    ("go forward one page", ["cmd", "]"]),
+    ("go to the first tab", ["cmd", "1"]),
+    ("select tab 8", ["cmd", "8"]),
+    ("go to the tab on the right", ["ctrl", "tab"]),
+    ("switch to the tab on the left", ["ctrl", "shift", "tab"]),
+    ("focus the URL bar", ["cmd", "l"]),
+    ("refresh this tab", ["cmd", "r"]),
+    ("find on this page", ["cmd", "f"]),
+    ("open a new window", ["cmd", "n"]),
+])
+def test_browser_navigation_stays_local(words, keys):
+    assert run(route_utterance(words, focused_is_text=True, app_name="Safari")).mode == "shortcut"
+    result = FastPath().match(words, app="Safari")
+    assert result and len(result.commands) == 1
+    command = result.commands[0]
+    assert (command.verb, command.args, command.app) == ("press", {"keys": keys}, "Safari")

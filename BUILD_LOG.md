@@ -1,5 +1,15 @@
 # Build log
 
+## 2026-12-27 · Voice visibility and browser routing
+
+Settings → Voice now remembers whether to show Start between sessions. It defaults to visible. Added page navigation, tab recovery and spoken number variants. Ambiguous tab references no longer launch apps. Verified immediate visibility and persistence in Swift, plus spoken command dispatch through a dry-run WebSocket.
+
+## 2026-12-27 · Local browser commands and spoken stop
+
+Added browser-only navigation phrases and excluded numbered tabs from app launches. During active work, queued speech now gets another recognition pass as soon as the recognizer is free. Long speech checks the addressed stop tail after each audio chunk. Documented the Parakeet MLX and DeepSeek Gateway setup.
+
+The Python suite passed. Swift reported 388 tests with three opt-in skips. Nine Safari phrases each produced one expected key command over a dry-run WebSocket. Live microphone latency remains unmeasured.
+
 ## 2026-12-26 · Mac runner capacity
 
 CI tests and builds the preview on one Mac. Linux rechecks the checksum and publishes after all checks pass. The retry workflow only requests another Mac when GitHub reports an allocation failure before any step ran, up to three attempts total. Actionlint passed. A dry run matched three historical allocation failures and skipped a successful run.

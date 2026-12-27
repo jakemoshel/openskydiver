@@ -2,6 +2,10 @@
 
 OpenSkyDiver is a menu bar app for voice control and on-screen guidance. Swift handles permissions, speech, screen capture, Accessibility and overlays. The Python service handles planning, routing and safety checks. Some internal names still use Skydrift.
 
+## Reference Mac configuration
+
+Parakeet v3 (8-bit MLX) handles speech on the Mac. The local timing gate checks readiness. The configured cloud planner is DeepSeek V4.1 Flash through Vercel AI Gateway (`vercel-ai-gateway:deepseek/deepseek-v4.1-flash`). Verify the running worker and provider before diagnosing latency. Preserve each installation’s consent and model choices.
+
 ## Shipping changes for Jake
 
 Ship authorized, verified changes directly to `jakemoshel/openskydiver` on `main` by default. Use a local branch or worktree when it helps isolate the work. Before pushing, fetch upstream `main`, review the diff, run the relevant checks, and confirm the push will fast-forward. Push with `git push origin HEAD:main` after verifying that `origin` points to the upstream repository. Confirm the remote commit and check CI. If GitHub blocks the push, report the rule and keep the verified commit available. Open a pull request for Jake only when he asks for one. Outside contributors should follow the pull request process in [CONTRIBUTING.md](CONTRIBUTING.md).

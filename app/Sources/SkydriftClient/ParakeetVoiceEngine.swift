@@ -631,9 +631,8 @@ public final class ParakeetVoiceEngine: ObservableObject {
                 speechPreviewEnabled else { return }
         // Keep the normal cadence for ambient speech. Once a wake phrase is
         // visible, sample each audio chunk to confirm the command sooner.
-        let step = rollingControl ? 2 * VoiceAudio.chunk :
-            (usesMLX || heldEnabled || checkStop || (wakeEnabled && u.wakeAddressed)
-             ? VoiceAudio.chunk : Self.partialStep)
+        let urgent = rollingControl || usesMLX || heldEnabled || checkStop || (wakeEnabled && u.wakeAddressed)
+        let step = urgent ? VoiceAudio.chunk : Self.partialStep
         guard u.samples.count - u.partialSamples >= step else { return }
         utterance?.partialSamples = u.samples.count
         let (mine, epoch) = (session, cancelEpoch)
@@ -646,6 +645,11 @@ public final class ParakeetVoiceEngine: ObservableObject {
                 if self.partialUtterance == u.id {
                     self.partial = nil
                     self.partialUtterance = nil
+                    // A stop may have arrived while recognition held the only slot.
+                    if self.utterance?.id == u.id, self.session == mine, self.cancelEpoch == epoch,
+                       !Task.isCancelled, self.interruptibleWorkActive() {
+                        self.transcribePartial()
+                    }
                 }
             }
             // The user finished, went on to another sentence or turned it off meanwhile.

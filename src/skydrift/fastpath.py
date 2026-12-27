@@ -321,6 +321,46 @@ STATIC_SHORTCUTS: list[tuple[re.Pattern[str], list[str]]] = [
     (re.compile(r"^(?:reload|refresh)(?:\s+(?:the\s+)?page)?$", re.I), ["cmd", "r"]),
 ]
 
+BROWSER_SHORTCUTS = [
+    (re.compile(r"^(?:scroll|go|jump) (?:all the way )?to (?:the )?top(?: of (?:the|this) page)?$", re.I), ["home"]),
+    (re.compile(r"^(?:scroll|go|jump) (?:all the way )?to (?:the )?bottom(?: of (?:the|this) page)?$", re.I), ["end"]),
+    (re.compile(r"^scroll (?:up (?:a|one) page|(?:a|one) page up)$", re.I), ["pageup"]),
+    (re.compile(r"^scroll (?:down (?:a|one) page|(?:a|one) page down)$", re.I), ["pagedown"]),
+    (re.compile(r"^go back (?:a|one) page$", re.I), ["cmd", "["]),
+    (re.compile(r"^go forward (?:a|one) page$", re.I), ["cmd", "]"]),
+    (re.compile(r"^(?:reopen|restore|open) (?:the )?(?:last |most recently )?closed tab$", re.I), ["cmd", "shift", "t"]),
+    (re.compile(r"^(?:open up|create) (?:a )?new tab$", re.I), ["cmd", "t"]),
+    (re.compile(r"^switch over to (?:the )?next tab$", re.I), ["ctrl", "tab"]),
+    (re.compile(r"^switch over to (?:the )?previous tab$", re.I), ["ctrl", "shift", "tab"]),
+    (re.compile(r"^(?:go to |switch to )?(?:the )?tab (?:on|to) (?:the )?right$", re.I), ["ctrl", "tab"]),
+    (re.compile(r"^(?:go to |switch to )?(?:the )?tab (?:on|to) (?:the )?left$", re.I), ["ctrl", "shift", "tab"]),
+    (re.compile(r"^(?:focus|select) (?:the )?(?:url|location) bar$", re.I), ["cmd", "l"]),
+    (re.compile(r"^(?:reload|refresh) (?:this|the|current) (?:page|tab)$", re.I), ["cmd", "r"]),
+    (re.compile(r"^find (?:on|in) this page$", re.I), ["cmd", "f"]),
+    (re.compile(r"^(?:open |create )?(?:a )?new (?:browser )?window$", re.I), ["cmd", "n"]),
+]
+# Cmd-9 selects the last tab in some browsers, regardless of position.
+for index, (number, ordinal) in enumerate(zip(
+    "one two three four five six seven eight".split(),
+    "first second third fourth fifth sixth seventh eighth".split(),
+), start=1):
+    BROWSER_SHORTCUTS.append((
+        re.compile(rf"^(?:go to|switch (?:over )?to|select) (?:the )?(?:tab (?:number )?(?:{number}|{index})|{ordinal} tab)$", re.I),
+        ["cmd", str(index)],
+    ))
+
+
+def _shortcut_keys(norm: str, app: str) -> list[str] | None:
+    for pattern, keys in STATIC_SHORTCUTS:
+        if pattern.match(norm):
+            return keys
+    if is_browser_app(app):
+        for pattern, keys in BROWSER_SHORTCUTS:
+            if pattern.match(norm):
+                return keys
+    return None
+
+
 ZOOM_IN_RE = re.compile(
     r"^(?:zoom\s+in|(?:make\s+(?:the\s+)?)?(?:font|text)\s+bigger|bigger\s+(?:font|text)|increase\s+(?:font|text)(?:\s+size)?)$",
     re.I,
@@ -658,7 +698,7 @@ class FastPath:
                 return True
         if parse_scroll(norm) is not None or ZOOM_IN_RE.match(norm) or ZOOM_OUT_RE.match(norm):
             return True
-        if any(p.match(norm) for p, _ in STATIC_SHORTCUTS):
+        if _shortcut_keys(norm, app):
             return True
         if any(p.match(norm) for p, _ in TILE_PATTERNS):
             return True
@@ -874,6 +914,8 @@ class FastPath:
             if not candidate or APP_CONNECTOR_RE.search(candidate):
                 return None
 
+        if re.search(r"\btab\b", candidate, re.I) and not APP_SUFFIX_RE.search(raw):
+            return None
         if OPEN_DETERMINER_RE.match(candidate):
             return None
         if URL_OR_SENTENCE_RE.search(candidate):
@@ -999,13 +1041,12 @@ class FastPath:
             )
 
         # 6. Static essential shortcuts
-        for pattern, keys in STATIC_SHORTCUTS:
-            if pattern.match(norm):
-                return FastPathResult(
-                    kind="command",
-                    commands=[_press_cmd(keys, app=app)],
-                    meta={"rule": "shortcut", "keys": keys},
-                )
+        if keys := _shortcut_keys(norm, app):
+            return FastPathResult(
+                kind="command",
+                commands=[_press_cmd(keys, app=app)],
+                meta={"rule": "shortcut", "keys": keys},
+            )
 
         if spoken_return(norm, app):
             return FastPathResult(kind="command", commands=[_press_cmd(["return"], app=app)], meta={"rule": "shortcut", "keys": ["return"]})

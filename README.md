@@ -93,6 +93,8 @@ The pause that tells OpenSkyDiver you have finished talking adds about 0.66 seco
 
 ### Voice previews
 
+In **Settings → Voice**, turn off **Show Voice tab when idle** to hide Start between sessions. Use the menu bar or your shortcut to start listening. Stop remains visible while listening.
+
 Parakeet v3 (8-bit MLX) transcribes speech locally. In **Hands-free**, a pause submits the request. In **Hold to talk**, releasing the shortcut submits it. With the local timing gate configured, supported actions can prepare during **Hold to talk**.
 
 ## Run offline
@@ -122,6 +124,8 @@ codex mcp add skydrift -- "$PWD/.venv/bin/skydrift" mcp
 ```bash
 agy mcp add skydrift "$PWD/.venv/bin/skydrift" mcp
 ```
+
+The reference setup uses DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`) through Vercel AI Gateway with local Parakeet MLX speech. In a browser, try “switch to tab three”, “go to the first tab”, “focus the URL bar”, “refresh this tab”, “find on this page” or “open a new window”. You can also say “scroll one page up”, “go to the bottom of this page”, or “restore the last closed tab”. These use local shortcuts. Numbered shortcuts cover positions 1 through 8 because Cmd-9 can mean the last tab.
 
 For Vercel AI Gateway, choose it in **Settings → Models** and enter your Gateway API key there. The CLI reads `AI_GATEWAY_API_KEY` from the environment. Token Pass users can choose a vision model from their available list.
 
