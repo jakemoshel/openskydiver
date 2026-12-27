@@ -22,8 +22,8 @@ extension AppState {
                 self.brainNote = nil
                 self.openSession()
             case .alreadyRunning:
-                self.reusedExistingBrain = true
                 self.lostConnection("Another app is using this connection. Open Settings → Models and choose Restore connection.")
+                self.reusedExistingBrain = true
             case .failed(let why): self.lostConnection(why)
             }
         }

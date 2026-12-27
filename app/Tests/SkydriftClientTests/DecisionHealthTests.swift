@@ -2,6 +2,7 @@ import Foundation
 import Network
 import Testing
 @testable import SkydriftClient
+@testable import SkydriftApp
 
 /// Whether the local decision server runs, as Settings shows it.
 @Suite struct DecisionHealthTests {
@@ -54,6 +55,22 @@ import Testing
         #expect(await asking.value == .notRunning)
         server.stop()
         #expect(await DecisionHealth.check("http://127.0.0.1:\(server.port)") == .notRunning)
+    }
+
+    @MainActor @Test func occupiedCustomPortKeepsConnectionRecoveryAvailable() async throws {
+        let server = try await Server.start()
+        defer { server.stop() }
+        let name = "connection-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let state = AppState(defaults: defaults, history: nil)
+        state.brainURL = "ws://127.0.0.1:\(server.port)/v1/session"
+        state.connect()
+        for _ in 0..<100 where state.status == .connecting {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(state.modelPreferenceScope == .existingLocal)
+        #expect(state.session == nil)
     }
 
     /// Answers `GET /health` the way `opendecider serve` does. Everything runs on `queue`.

@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-27 · Simpler settings
+
+Removed the connection controls, read-only routing details and duplicate speech status. Added help for voice controls, clearer labels and recovery for incompatible connection settings. Agent setup uses the installed executable. An occupied local port reproduced the missing recovery option before the fix. The Swift suite passed with two opt-in desktop tests skipped.
+
 ## 2026-12-27 · Voice visibility and browser routing
 
 Settings → Voice now remembers whether to show Start between sessions. It defaults to visible. Added page navigation, tab recovery and spoken number variants. Ambiguous tab references no longer launch apps. Verified immediate visibility and persistence in Swift, plus spoken command dispatch through a dry-run WebSocket.
