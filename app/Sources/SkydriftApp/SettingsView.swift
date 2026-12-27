@@ -282,7 +282,6 @@ private struct VoicePane: View {
 
 private struct ModelsPane: View {
     @ObservedObject var state: AppState
-    @State private var install: BrainLaunch.Install?
 
     var body: some View {
         if !state.modelPreferenceScope.appliesNow {
@@ -322,7 +321,7 @@ private struct ModelsPane: View {
             SettingRow(title: "Connect a coding agent", note: "Choose an agent to copy its setup command, then run it in Terminal.") {
                 HStack(spacing: Sky.Space.s) {
                     ForEach(BrainLaunch.Agent.allCases, id: \.self) { agent in
-                        let command = BrainLaunch.mcpCommand(for: agent, install: install)
+                        let command = BrainLaunch.mcpCommand(for: agent, install: state.brain.install)
                         CopyButton(text: command, title: agent.name).help(command)
                     }
                 }
