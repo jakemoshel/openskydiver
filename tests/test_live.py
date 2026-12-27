@@ -309,3 +309,18 @@ def test_remote_close_stops_media_and_allows_an_immediate_restart():
         await s.live_stop()
 
     asyncio.run(run())
+
+
+def test_realtime_abrupt_disconnect_emits_closed():
+    from unittest.mock import AsyncMock
+    from websockets.exceptions import ConnectionClosedError
+
+    async def run():
+        backend = OpenAIRealtimeBackend(api_key="k")
+        backend._ws = AsyncMock()
+        backend._ws.recv.side_effect = ConnectionClosedError(None, None)
+        events = [event async for event in backend.events()]
+        assert [event.kind for event in events] == ["error", "closed"]
+        assert "1006" in events[0].text
+
+    asyncio.run(run())

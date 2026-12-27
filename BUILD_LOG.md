@@ -51,3 +51,7 @@ Both receive paths report the peer's close code or 1006 if the connection vanish
 ## 2026-12-26 · Restart Live after disconnect
 
 A provider close now releases the live session and stops media processing before reporting the disconnect. A fake provider reproduced the blocked restart. All 50 live, audio and frame tests passed.
+
+## 2026-12-26 · Realtime close event
+
+OpenAI Realtime reports a missing close frame as 1006 and emits the closed event without accessing a deprecated property. All 15 live tests passed with deprecations treated as errors.
