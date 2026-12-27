@@ -464,9 +464,11 @@ class LiveAgent:
             lines = [l for l in lines.splitlines() if l.strip()]
         if not lines:
             return {"ok": False, "error": "no lines"}
+        if len(lines) > 12:
+            return {"ok": False, "error": "send at most 12 commands per call"}
         done: list[str] = []
         async with self.act_lock:
-            for line in lines[:12]:
+            for line in lines:
                 resolved, err = await self._resolve_line(line.strip())
                 if err:
                     return {"ok": False, "done": done, "error": err}

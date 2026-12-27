@@ -63,3 +63,7 @@ Live resolves screen references only in the coordinate argument. Typed mentions 
 ## 2026-12-26 · Live command cancellation
 
 Live requires a successful result before sending the next command. A cancelled or missing typing result now prevents a following Enter. All 97 Live, stop barrier and review tests passed.
+
+## 2026-12-26 · Live batch limit
+
+The existing 12-command limit now rejects a larger request before any action runs. The regression covers both 12 and 13 commands. All 18 Live tests passed.

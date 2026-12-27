@@ -362,3 +362,25 @@ def test_live_stops_the_batch_without_an_acknowledged_first_action():
 
     for outcome in (["cancelled"], []):
         asyncio.run(run(outcome))
+
+
+def test_live_rejects_oversized_batches_before_any_action():
+    async def run():
+        s, _ = local_session()
+        sent = []
+
+        async def live_act(lines):
+            sent.extend(lines)
+            return ["wait 1 (ok)"]
+
+        s.live_act = live_act
+        await s.live_start()
+        try:
+            result = await s.live.tool_act(["wait 1"] * 13)
+            assert not result["ok"] and not sent
+            assert (await s.live.tool_act(["wait 1"] * 12))["ok"]
+            assert len(sent) == 12
+        finally:
+            await s.live_stop()
+
+    asyncio.run(run())
