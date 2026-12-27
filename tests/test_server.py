@@ -138,6 +138,9 @@ def test_held_modifier_needs_separate_confirmation():
             second = await until(ws, "confirm.request")
             assert "held: cmd" in second["summary"]
             await send(ws, "confirm.reply", confirm_id=second["confirm_id"], approved=False)
+            release = (await until(ws, "computer.commands"))["cmds"][0]
+            assert release["line"] == "release all"
+            await ack(ws, release)
             assert "denied" in (await work)[-1]
             assert not s.held
 

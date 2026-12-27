@@ -39,3 +39,7 @@ The brain rejects malformed task IDs before changing the selected task. All 17 s
 ## 2026-12-26 · Shared task queue
 
 Task creation now reserves the SQLite writer before checking for active work. A two-connection regression reproduced the lost selection. All 20 task store and safety tests passed after the fix.
+
+## 2026-12-26 · Held-key cleanup test
+
+The simulated client now checks and acknowledges release all after a denied shortcut. The 17 server tests took 0.29 seconds locally, down from 30.40 seconds.
