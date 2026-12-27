@@ -59,7 +59,7 @@ WARMUP = 5  # untimed runs before each offline route
 AX_ELEMENTS = 120
 EVENT_TIMEOUT_S = 10.0
 
-DICTATION = "um pick up milk at 5, wait no, 6"
+DICTATION = "dictate um pick up milk at 5, wait no, 6"
 DICTATION_CLEAN = "pick up milk at 6"
 VISION_TASK = "Open the third search result in the list, then finish"
 
