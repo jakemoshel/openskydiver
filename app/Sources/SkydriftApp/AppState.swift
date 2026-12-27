@@ -52,6 +52,12 @@ final class AppState: ObservableObject {
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
     @Published var decider: DecisionModel { didSet { defaults.set(decider.rawValue, forKey: "decider") } }
     @Published var deciderServer: String { didSet { defaults.set(deciderServer, forKey: "deciderServer") } }
+    @Published var showIdleVoiceTab: Bool {
+        didSet {
+            defaults.set(showIdleVoiceTab, forKey: "showIdleVoiceTab")
+            overlay.pill.hidesWhenIdle = !showIdleVoiceTab
+        }
+    }
     @Published var requireWakePhrase: Bool {
         didSet { defaults.set(requireWakePhrase, forKey: "requireWakePhrase") }
     }
@@ -188,6 +194,7 @@ final class AppState: ObservableObject {
         let localDecider = BrainLaunch.localEndpoint(savedDeciderServer) != nil
         decider = savedDecider == .server ? .server : .builtIn
         deciderServer = localDecider ? savedDeciderServer : DecisionModel.defaultServer
+        showIdleVoiceTab = defaults.object(forKey: "showIdleVoiceTab") as? Bool ?? true
         requireWakePhrase = defaults.bool(forKey: "requireWakePhrase")
         activation = stored("activation", .handsFree)
         voice = ParakeetVoiceEngine(version: .parakeetMLX)

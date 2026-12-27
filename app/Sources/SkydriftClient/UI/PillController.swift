@@ -99,7 +99,9 @@ public final class PillController: NSObject, NSPopoverDelegate {
     private var refreshQueued = false
     private let message = NSPopover()
     private var shown: PillState?
-    private var hidesWhenIdle = false
+    public var hidesWhenIdle = false {
+        didSet { if changes != nil && oldValue != hidesWhenIdle { refresh() } }
+    }
     /// The last thing VoiceOver said, so listening is not announced again after words that came to nothing.
     private var announced: String?
     /// The pill itself, AppKit coordinates.
