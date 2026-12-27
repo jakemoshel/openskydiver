@@ -88,6 +88,17 @@ def test_desktop_followup_reaches_planner_with_related_context_only(monkeypatch)
             assert kind != "error", data
             return True
 
+        local = []
+
+        async def direct(commands, generation, *, request, **kwargs):
+            local.append(request)
+            return []
+
+        def chatter(text):
+            before = s.generation
+            s._hear({"text": text, "app_name": "Notes"})
+            assert s.generation == before
+
         async def submit(text):
             s.ring.push(Frame(b"fixture", 80, 60, s.clock.now(), seq=len(requests)+1, meta={"display": 1}))
             before = len(requests)
@@ -99,19 +110,32 @@ def test_desktop_followup_reaches_planner_with_related_context_only(monkeypatch)
 
         monkeypatch.setattr(session, "get_provider", lambda *_: Provider())
         monkeypatch.setattr(s, "emit", emit)
+        monkeypatch.setattr(s, "_run_direct_commands", direct)
         try:
+            # Final transcripts from a three-voice replay, including two
+            # speakers merged into a single utterance at the end.
+            chatter("Where are we going for dinner?")
             await submit("Draft a reply about the project deadline.")
-            generation = s.generation
-            s._hear({"text": "Can you show me your screen?"})
-            assert s.generation == generation
+            chatter("Did you see my email yesterday?")
+            chatter("Can you show me your screen?")
             await submit("Make it shorter.")
             assert "project deadline" in requests[-1] and "Draft ready" in requests[-1]
             assert "your screen" not in requests[-1]
             assert requests[-1].startswith("Task: Make it shorter.")
+            chatter("We should get some coffee.")
             await submit("And include the price too.")
             assert "project deadline" in requests[-1] and "Make it shorter" in requests[-1]
+            assert len(requests) == 3
+            for fragment in ("going for dinner", "see my email", "your screen", "get some coffee"):
+                assert all(fragment not in prompt for prompt in requests)
             await submit("Check my calendar for tomorrow.")
             assert "project deadline" not in requests[-1]
+            s._hear({"text": "What are you doing later? Can you open Gmail?", "app_name": "Notes"})
+            async with asyncio.timeout(3):
+                while not local:
+                    await asyncio.sleep(.01)
+            assert local == ["Can you open Gmail?"]
+            assert len(requests) == 4
             await s.stop_spoken()
             assert not s.task_context.turns
         finally:
