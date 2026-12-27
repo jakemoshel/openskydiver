@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-27 · Multichannel microphone conversion
+
+Two capture attempts delivered digital silence. A synthetic 48 kHz tone using the built-in microphone’s three unknown channel labels also converted to zeros. Explicitly selecting input channel zero restored the tone in the 16 kHz speech and 24 kHz live formats. The stereo and discrete three-channel regression cases passed. A live call still needs a user-initiated mic check.
+
 ## 2026-12-27 · Detect stalled microphone capture
 
 A simulated microphone that started without delivering buffers left the engine listening indefinitely. Hands-free capture now retries once with a fresh audio engine if input stalls before speech or starts with digital silence. Interrupted speech is discarded. Persistent loss reports an error. Local diagnostics record the first signal and speech detection without words or audio.

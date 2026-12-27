@@ -501,12 +501,18 @@ import Testing
         #expect(SileroDetector.segmentation(pause: 0.0).minSilenceDuration > 0)
     }
 
-    @Test func microphoneBuffersBecome16kMono() throws {
-        let fmt = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2)!
+    @Test(arguments: [2, 3]) func microphoneBuffersBecome16kMono(channels: Int) throws {
+        let fmt: AVAudioFormat
+        if channels == 3 {
+            let layout = try #require(AVAudioChannelLayout(layoutTag: kAudioChannelLayoutTag_DiscreteInOrder | 3))
+            fmt = AVAudioFormat(standardFormatWithSampleRate: 48_000, channelLayout: layout)
+        } else {
+            fmt = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
+        }
         let buf = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: 48_000)!
         buf.frameLength = 48_000
-        for ch in 0..<2 { for i in 0..<48_000 { buf.floatChannelData![ch][i] = 0.5 * sin(Float(i) * 2 * .pi * 440 / 48_000) } }
-        let out = MicrophoneSource.samples(buf, try #require(AVAudioConverter(from: fmt, to: MicrophoneSource.format)))
+        for ch in 0..<channels { for i in 0..<48_000 { buf.floatChannelData![ch][i] = 0.5 * sin(Float(i) * 2 * .pi * 440 / 48_000) } }
+        let out = MicrophoneSource.samples(buf, try #require(AVAudioConverter.microphone(from: fmt, to: MicrophoneSource.format)))
         #expect(out.count > 15_000 && out.count <= 16_000)
         #expect(abs((out.max() ?? 0) - 0.5) < 0.05)
     }

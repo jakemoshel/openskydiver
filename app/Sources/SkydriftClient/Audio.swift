@@ -8,7 +8,7 @@ public final class PCMConverter {
     let converter: AVAudioConverter
 
     public init?(from input: AVAudioFormat) {
-        guard let c = AVAudioConverter(from: input, to: Self.outputFormat) else { return nil }
+        guard let c = AVAudioConverter.microphone(from: input, to: Self.outputFormat) else { return nil }
         converter = c
     }
 
@@ -19,6 +19,15 @@ public final class PCMConverter {
 }
 
 extension AVAudioConverter {
+    static func microphone(from input: AVAudioFormat, to output: AVAudioFormat) -> AVAudioConverter? {
+        let converter = AVAudioConverter(from: input, to: output)
+        // Core Audio can map every discrete mic channel to silence when asked for mono.
+        if input.channelCount > 2 || input.channelLayout?.layoutTag == (kAudioChannelLayoutTag_DiscreteInOrder | 2) {
+            converter?.channelMap = [0]
+        }
+        return converter
+    }
+
     /// Convert one buffer of a continuous stream; the resampler keeps its
     /// short tail for the next one.
     func convertChunk(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {

@@ -158,9 +158,10 @@ public final class MicrophoneSource: VoiceAudioSource {
         guard let onSamples else { return }
         let input = engine.inputNode
         let native = input.outputFormat(forBus: 0)
-        guard native.sampleRate > 0, native.channelCount > 0, let converter = AVAudioConverter(from: native, to: Self.format) else {
+        guard native.sampleRate > 0, native.channelCount > 0, let converter = AVAudioConverter.microphone(from: native, to: Self.format) else {
             throw MicrophoneError.noInput
         }
+        AppLog.shared.write("microphone format: \(native.channelCount) channels at \(native.sampleRate) Hz")
         input.installTap(onBus: 0, bufferSize: 2048, format: native) { buffer, _ in
             let samples = Self.samples(buffer, converter)
             if !samples.isEmpty { onSamples(samples) }
