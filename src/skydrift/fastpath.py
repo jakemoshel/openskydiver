@@ -904,7 +904,7 @@ class FastPath:
             if not candidate or APP_CONNECTOR_RE.search(candidate):
                 return None
 
-        if re.fullmatch(r"tab (?:[0-9]+|one|two|three|four|five|six|seven|eight|nine|ten)", candidate, re.I):
+        if re.search(r"\btab\b", candidate, re.I) and not APP_SUFFIX_RE.search(raw):
             return None
         if OPEN_DETERMINER_RE.match(candidate):
             return None

@@ -828,7 +828,8 @@ def test_preference_meaning_is_plain_text(meaning):
 
 @pytest.mark.parametrize("words", [
     "don't switch to tab three", "type switch to tab three", "switch to tab 9",
-    "switch to tab two and buy it", "go to the first tab tomorrow",
+    "switch to tab twelve", "switch to tab three or four", "switch to tab number nine",
+    "switch to second tab or third", "switch to tab two and buy it", "go to the first tab tomorrow",
 ])
 def test_browser_shortcuts_require_exact_intent(words):
     assert not FastPath().is_shortcut_like(words, app="Safari")
