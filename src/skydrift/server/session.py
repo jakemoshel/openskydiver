@@ -1143,7 +1143,10 @@ class Session:
         self.log("barge_in")
         # A new sound may precede the client's first Working label. Wait
         # for the words before interrupting an app task in that interval.
-        if not deliberate and self.planner_policy is not None and (self._task_running() or self._queued_utterance):
+        step = self._active_utterance_step
+        if not deliberate and self.planner_policy is not None and (
+            self._task_running() or self._queued_utterance is not None or (step is not None and not step.done())
+        ):
             return
         # A request that is still being understood stays: the sound may be a cough.
         # If it is a new request, `_hear` replaces the old one.
@@ -1449,6 +1452,16 @@ class Session:
                 exchange.t = self.clock.now()
                 exchange.status = result.status
                 exchange.outcome = summary
+            # A planner can return the answer directly in done, without a
+            # separate say. Deliver it once, before the UI goes back to idle.
+            if (self.planner_policy is not None and exchange is not None
+                    and result.status in ("done", "asked") and not exchange.said.strip()
+                    and not self.stopping and task_generation == self.generation and self.current == t.id):
+                answer = (result.summary or "").strip()
+                if answer:
+                    if result.status == "asked":
+                        self.record_say(answer)
+                    await self.emit("say", text=answer)
             if result.status == "done" and self.planner_policy is not None and not b.cfg.dry_run:
                 self._capturing_completion = True
                 self.tasks.done(t.id)
@@ -1477,8 +1490,17 @@ class Session:
                     await self.emit(
                         "error",
                         code=result.status,
-                        message=reason or "Task ended without verification",
+                        message=reason or {
+                            "timeout": "The task timed out before it finished.",
+                            "max_turns": "The planner reached its step limit before completing the task.",
+                        }.get(result.status, "Task ended without verification"),
                     )
+        except TimeoutError:
+            self.stopped.add(t.id)
+            if not self.stopping and task_generation == self.generation:
+                message = "The task timed out before it finished."
+                self.tasks.note(message, t.id)
+                await self.emit("error", code="timeout", message=message)
         except PlannerBlocked as exc:
             self.stopped.add(t.id)
             if not self.stopping and task_generation == self.generation:
@@ -1888,6 +1910,11 @@ class Session:
                 self._hear(data)
             return
         if matching_final:
+            if outcomes is None:
+                await self.emit("error", code="command_failed",
+                                message="I couldn't verify that action. Check the app before repeating it.")
+                await self.label("Listening")
+                return
             if outcomes == []:
                 # A known single command was invalidated before it was sent.
                 # No acknowledgement, a denial, or transport failure is not

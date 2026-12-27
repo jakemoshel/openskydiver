@@ -853,6 +853,12 @@ class FastPath:
             return None
         raw = match[1].strip().strip("\"'“”")
         candidate = APP_SUFFIX_RE.sub("", raw).strip()
+        # "Open a Chrome browser" is a launch, while "open a Chrome
+        # window" and "open a browser" need more than activating an app.
+        if opening and raw.casefold().endswith(" browser"):
+            browser = self._norm_alias(candidate)
+            if browser.startswith(("a ", "an ")) and (name := BROWSER_ALIASES.get(browser.partition(" ")[2])):
+                return name
         for label in (raw, candidate):
             raw_key = self._norm_alias(label)
             key = re.sub(r"^(?:the|my)\s+", "", raw_key)

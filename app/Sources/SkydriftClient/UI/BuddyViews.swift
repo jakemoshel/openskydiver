@@ -69,7 +69,7 @@ struct PillView: View {
     @ViewBuilder private func content(_ pill: PillState) -> some View {
         switch pill {
         case .idle:
-            DotMarkView(.resting, color: Sky.live, pitch: PillState.Layout.dot).asSwitch("OpenSkyDiver, off", toggle: onToggle)
+            voiceTab(listening: false)
         case .confirm(let prompt):
             if let confirm = model.confirm { ConfirmView(prompt: prompt, confirm: confirm, model: model) }
         case .acting(let text):
@@ -89,11 +89,7 @@ struct PillView: View {
             .padding(.leading, PillState.Layout.padding)
             .padding(.trailing, PillState.Layout.stopMargin)
         case .listening:
-            HStack(spacing: PillState.Layout.gap) {
-                listeningMark
-                label(pill.text)
-            }
-            .asSwitch("OpenSkyDiver, listening", toggle: onToggle)
+            voiceTab(listening: true)
         case .hearing(let text):
             HStack(spacing: PillState.Layout.gap) {
                 listeningMark
@@ -126,6 +122,35 @@ struct PillView: View {
         case .preparing, .stopped, .control:
             label(pill.text).padding(.horizontal, PillState.Layout.padding).asSwitch("OpenSkyDiver, \(pill.text)", toggle: onToggle)
         }
+    }
+
+    // The panel handles clicks and drags across the whole tab without
+    // taking focus from the app receiving the voice command.
+    private func voiceTab(listening: Bool) -> some View {
+        HStack(spacing: 6) {
+            if listening {
+                listeningMark
+            } else {
+                DotMarkView(.resting, color: Sky.live, pitch: PillState.Layout.dot)
+            }
+            Text(listening ? "Listening" : "Voice")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Sky.ink)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            HStack(spacing: 4) {
+                Image(systemName: listening ? "stop.fill" : "mic.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(listening ? "Stop" : "Start")
+                    .font(.system(size: 12, weight: .semibold))
+            }
+            .foregroundStyle(listening ? Sky.ink : Sky.onFill)
+            .frame(width: 57, height: 24)
+            .background(listening ? Sky.quiet : Sky.live, in: Capsule())
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 4)
+        .asSwitch(listening ? "OpenSkyDiver, stop listening" : "OpenSkyDiver, start listening", toggle: onToggle)
     }
 
     private var workingMark: some View {

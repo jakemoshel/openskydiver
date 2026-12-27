@@ -160,13 +160,13 @@ extension AppState {
         let confirmation = overlay.model.confirm
         answering = confirmation != nil
         spokenDraftConfirmation = confirmation?.prompt.isDraftSend == true ? confirmation?.id : nil
-        overlay.model.speechStarted()
+        let deliberate = voice.mode == .holdToTalk
+        overlay.model.speechStarted(deliberate: deliberate)
         // Keep the listening state and Send control without running partial ASR for interim words.
         overlay.model.partialTranscript("Listening")
         if spokenDraftConfirmation != nil { return }
         // Talking over a question never approves it. A running task keeps
         // asking until the words turn out to be meant for it.
-        let deliberate = voice.mode == .holdToTalk
         if deliberate || session?.working != true { overlay.model.answerConfirm(false) }
         session?.speechStarted(app: app, deliberate: deliberate, utteranceID: voice.activeUtteranceID)
     }
@@ -207,7 +207,7 @@ extension AppState {
             return overlay.model.say("Overlay color: \(color.name)")
         }
         heard(text, spoken: true)
-        overlay.model.transcript(text)
+        overlay.model.transcript(text, deliberate: context.deliberate || needsWake)
         if status == .connected, session?.sendTranscript(text, context: context, ax: ax) == true { return }
         AppLog.shared.write("words kept until the brain answers: it is not connected")
         send(later: text)
