@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-26 · Mac runner capacity
+
+CI tests and builds the preview on one Mac. Linux rechecks the checksum and publishes after all checks pass. The retry workflow only requests another Mac when GitHub reports an allocation failure before any step ran, up to three attempts total. Actionlint passed. A dry run matched three historical allocation failures and skipped a successful run.
+
 ## 2026-12-26 · Daily update check
 
 The app checks at 5 PM local time and shows the same Update and Later choices only for a newer build. Added a schedule test across the spring daylight saving change.

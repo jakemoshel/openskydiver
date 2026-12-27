@@ -18,9 +18,14 @@ jobs:
   test:
     name: Install and test (macOS)
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 60
+    outputs:
+      tag: ${{ steps.image.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
@@ -57,6 +62,33 @@ jobs:
           retention-days: 7
       - name: Doctor runs
         run: make doctor
+      - name: Build and verify the disk image
+        if: github.repository == 'jakemoshel/openskydiver' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        id: image
+        env:
+          SKYDRIFT_SIGN_ID: "-"
+        run: |
+          test "$(uname -m)" = arm64
+          command -v uv >/dev/null || brew install uv
+          # The updater compares numeric versions. Main's commit count increases on every fast-forward.
+          version="0.2.$(git rev-list --count HEAD)"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          SKYDRIFT_RELEASE_VERSION="$version" app/scripts/dmg.sh
+          test "$(plutil -extract CFBundleShortVersionString raw app/build/OpenSkyDiver.app/Contents/Info.plist)" = "$version"
+          hdiutil verify app/build/OpenSkyDiver.dmg
+          cd app/build
+          shasum -a 256 OpenSkyDiver.dmg > OpenSkyDiver.dmg.sha256
+          shasum -a 256 -c OpenSkyDiver.dmg.sha256
+      - name: Save the verified preview
+        if: steps.image.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: mac-preview
+          path: app/build/OpenSkyDiver.dmg*
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
 
   python:
     name: Python tests (Linux)
@@ -94,33 +126,20 @@ jobs:
     name: Publish macOS preview
     if: github.repository == 'jakemoshel/openskydiver' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [test, python, secrets]
-    runs-on: macos-15
-    timeout-minutes: 40
+    runs-on: ubuntu-24.04
     permissions:
+      actions: read
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.test.outputs.tag }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Build and verify the disk image
-        env:
-          SKYDRIFT_SIGN_ID: "-"
+      - name: Download the tested build
         run: |
-          test "$(uname -m)" = arm64
-          command -v uv >/dev/null || brew install uv
-          # The updater compares numeric versions. Main's commit count increases on every fast-forward.
-          version="0.2.$(git rev-list --count HEAD)"
-          echo "RELEASE_TAG=v$version" >> "$GITHUB_ENV"
-          SKYDRIFT_RELEASE_VERSION="$version" app/scripts/dmg.sh
-          test "$(plutil -extract CFBundleShortVersionString raw app/build/OpenSkyDiver.app/Contents/Info.plist)" = "$version"
-          hdiutil verify app/build/OpenSkyDiver.dmg
-          cd app/build
-          shasum -a 256 OpenSkyDiver.dmg > OpenSkyDiver.dmg.sha256
-          shasum -a 256 -c OpenSkyDiver.dmg.sha256
+          gh run download "$GITHUB_RUN_ID" -n mac-preview -D app/build
+          (cd app/build && sha256sum -c OpenSkyDiver.dmg.sha256)
       - name: Publish the verified preview
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' > "$RUNNER_TEMP/release-state"; then
             if grep -qx false "$RUNNER_TEMP/release-state"; then
