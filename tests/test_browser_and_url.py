@@ -208,6 +208,8 @@ def test_prose_with_dots_never_parsed_as_url():
 @pytest.mark.parametrize("utterance, expected_app", [
     ("Can you open Chrome browser?", "Google Chrome"),
     ("open Chrome browser", "Google Chrome"),
+    ("Open a Chrome browser.", "Google Chrome"),
+    ("Open an Arc browser.", "Arc"),
     ("open chrome", "Google Chrome"),
     ("open the Chrome browser", "Google Chrome"),
     ("open Dia browser", "Dia"),
@@ -240,6 +242,9 @@ def test_tier0_open_app_browser_suffix_and_aliases(utterance, expected_app):
 @pytest.mark.parametrize("phrase", [
     "open the file",
     "open the browser",
+    "open a browser",
+    "open a Chrome window",
+    "open a Notes browser",
     "open the app",
     "open the latest invoice",
     "open the first link in the browser",
