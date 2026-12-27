@@ -40,8 +40,8 @@ struct SettingsView: View {
                         .font(.system(size: 23, weight: .semibold))
                         .foregroundStyle(Sky.ink).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button(state.updateTitle) { state.updateApp() }
-                        .disabled(state.updating)
+                    Button(state.updateTitle) { state.checkForUpdates() }
+                        .disabled(state.updateProgress != nil)
                 }
                 .padding(.horizontal, Sky.Space.xl).padding(.top, Sky.Space.l)
                 ScrollView {

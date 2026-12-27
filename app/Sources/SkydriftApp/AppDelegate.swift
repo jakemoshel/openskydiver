@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         watchStopGesture()
         if state.voiceOnDisk { state.prepareVoice() }
         updateIcon()
-        state.updateApp = { [weak self] in self?.updateApp() }
+        state.checkForUpdates = { [weak self] in self?.checkForUpdates() }
 
         if state.onboarded {
             state.connect()
@@ -142,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         state.permissions.refresh()
         if state.permissions.missing { permissions.badge = NSMenuItemBadge(string: "!") }
         menu.addItem(.separator())
-        menu.addItem(withTitle: state.updateTitle, action: #selector(updateApp), keyEquivalent: "")
+        menu.addItem(withTitle: state.updateTitle, action: #selector(checkForUpdates), keyEquivalent: "")
         menu.addItem(withTitle: "Quit OpenSkyDiver", action: #selector(quit), keyEquivalent: "q")
         menu.items.forEach { $0.target = self }
         return menu
@@ -161,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             m.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
             m.addItem(withTitle: "Model Logs…", action: #selector(openModelLogs), keyEquivalent: "").target = self
             m.addItem(.separator())
-            m.addItem(withTitle: state.updateTitle, action: #selector(updateApp), keyEquivalent: "").target = self
+            m.addItem(withTitle: state.updateTitle, action: #selector(checkForUpdates), keyEquivalent: "").target = self
             m.addItem(withTitle: "Quit OpenSkyDiver", action: #selector(quit), keyEquivalent: "q").target = self
         }
         add("Edit") { m in
@@ -180,34 +180,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        guard item.action == #selector(updateApp) else { return true }
+        guard item.action == #selector(checkForUpdates) else { return true }
         item.title = state.updateTitle
-        return !state.updating
+        return state.updateProgress == nil
     }
 
-    @objc private func updateApp() {
-        guard !state.updating else { return }
-        state.updating = true
+    @objc private func checkForUpdates() {
+        guard state.updateProgress == nil else { return }
+        state.updateProgress = "Checking…"
         let app = Bundle.main.bundleURL
         Task {
-            defer { state.updating = false }
+            defer { state.updateProgress = nil }
             do {
-                let staged: Updater.Staged?
-                if canSelfUpdate {
-                    if let release = try await UpdateCheck.available(for: installedVersion) {
-                        staged = try await Updater.prepare(release, replacing: app, identifier: Bundle.main.bundleIdentifier ?? "")
-                    } else {
-                        staged = nil
-                    }
-                } else {
-                    staged = try await Updater.prepareSource(replacing: app)
+                enum Update {
+                    case release(UpdateCheck.Release)
+                    case source(String)
                 }
-                guard let staged else {
-                    let alert = NSAlert()
-                    alert.messageText = "You’re up to date"
-                    NSApp.activate(ignoringOtherApps: true)
-                    alert.runModal()
+                let available: Update?
+                if canSelfUpdate {
+                    available = try await UpdateCheck.available(for: installedVersion).map(Update.release)
+                } else {
+                    available = try await Updater.availableSourceCommit().map(Update.source)
+                }
+                let result = NSAlert()
+                NSApp.activate(ignoringOtherApps: true)
+                guard let available else {
+                    result.messageText = "You’re up to date"
+                    result.runModal()
                     return
+                }
+                switch available {
+                case .release(let release): result.messageText = "OpenSkyDiver \(release.version) is available"
+                case .source: result.messageText = "An update is available"
+                }
+                result.informativeText = "OpenSkyDiver will install the update and reopen."
+                result.addButton(withTitle: "Update")
+                result.addButton(withTitle: "Later")
+                guard result.runModal() == .alertFirstButtonReturn else { return }
+
+                state.updateProgress = "Updating…"
+                let staged: Updater.Staged
+                switch available {
+                case .release(let release):
+                    staged = try await Updater.prepare(release, replacing: app, identifier: Bundle.main.bundleIdentifier ?? "")
+                case .source(let commit):
+                    staged = try await Updater.prepareSource(commit, replacing: app)
                 }
                 if state.canStop {
                     let alert = NSAlert()
@@ -225,7 +242,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             } catch {
                 AppLog.shared.write("update failed: \(error.localizedDescription)")
                 let alert = NSAlert()
-                alert.messageText = "Couldn’t install the update"
+                alert.messageText = state.updateProgress == "Checking…" ? "Couldn’t check for updates" : "Couldn’t install the update"
                 alert.informativeText = error.localizedDescription
                 alert.addButton(withTitle: "OK")
                 alert.addButton(withTitle: "View Releases")

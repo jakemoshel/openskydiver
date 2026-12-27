@@ -12,9 +12,9 @@ enum ConnectionStatus: Equatable { case off, connecting, connected, unreachable(
 /// microphone in AppState+Voice.swift.
 @MainActor
 final class AppState: ObservableObject {
-    @Published var updating = false
-    var updateApp: () -> Void = {}
-    var updateTitle: String { updating ? "Updating…" : "Update App" }
+    @Published var updateProgress: String?
+    var checkForUpdates: () -> Void = {}
+    var updateTitle: String { updateProgress ?? "Check for Updates…" }
 
     // MARK: Settings
 

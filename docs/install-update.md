@@ -14,7 +14,7 @@ Keep all changes local.
 
 You approve macOS permissions and sign in to your planner yourself. The agent can handle the build and setup without an Apple Developer account.
 
-OpenSkyDiver runs on Apple Silicon with macOS 14 or newer. Choose **Update App** in the menu bar popover, the app menu, or Settings. You can also check the [public releases](https://github.com/jakemoshel/openskydiver/releases) or use **Watch → Custom → Releases** on GitHub for notifications. For an older release, use the app and disk image filenames listed on that release page.
+OpenSkyDiver runs on Apple Silicon with macOS 14 or newer. Choose **Check for Updates…** in the menu bar popover, the app menu, or Settings. You can also check the [public releases](https://github.com/jakemoshel/openskydiver/releases) or use **Watch → Custom → Releases** on GitHub for notifications. For an older release, use the app and disk image filenames listed on that release page.
 
 ## Build locally
 
@@ -43,7 +43,7 @@ If you use local Parakeet speech recognition, run `scripts/setup-local-ai.sh --v
 
 ## Update from the menu bar
 
-Choose **Update App** to install and relaunch. Source builds fast-forward a clean main branch to the upstream commit and run `make app` in the registered checkout. Save changes first. If you use a fork or another branch, update manually.
+If a newer version is available, choose **Update** to install and relaunch or **Later** to keep working. Source builds fast-forward a clean main branch to the upstream commit and run `make app` in the registered checkout. Save changes first. If you use a fork or another branch, update manually.
 
 For a disk image install, the app checks GitHub for a newer release. The app downloads the release's disk image, checks it against the published SHA-256 file and the app's code signature, replaces itself and reopens. If OpenSkyDiver is busy, it asks before stopping. The preview is ad hoc signed, so macOS may ask you to grant permissions again.
 

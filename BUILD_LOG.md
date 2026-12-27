@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-26 · Check before updating
+
+Check for Updates now shows Update and Later when a newer build is available. Source builds check the remote commit without changing the checkout. The signed build and 384 Swift tests passed.
+
 ## 2026-12-26 · Update App
 
 The menu bar popover, both menus and Settings share one Update App action. Disk image installs verify the preview before relaunching. Source installs build a clean fast-forward of upstream main in a staging folder. Verified that a dirty checkout stops before fetching and a current checkout skips the build. The Swift suite passed 384 tests.

@@ -40,9 +40,22 @@ public enum Updater {
             .appendingPathComponent("Skydrift/previous-version/OpenSkyDiver.previous")
     }
 
-    public static func prepareSource(replacing app: URL) async throws -> Staged? {
-        guard let root = BrainProcess.readInstall()?.root,
-              let commit = Bundle.main.object(forInfoDictionaryKey: "SourceCommit") as? String else {
+    private static let upstream = "https://github.com/jakemoshel/openskydiver.git"
+
+    public static func availableSourceCommit() async throws -> String? {
+        guard let installed = Bundle.main.object(forInfoDictionaryKey: "SourceCommit") as? String else {
+            throw Failure.tool("Rebuild from your OpenSkyDiver checkout with make app.")
+        }
+        let output = Pipe()
+        try run("/usr/bin/git", ["ls-remote", "--exit-code", upstream, "refs/heads/main"], output: output)
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        guard let commit = String(decoding: data, as: UTF8.self).split(separator: "\t").first,
+              commit.count == 40, commit.allSatisfy(\.isHexDigit) else { throw Failure.badResponse }
+        return commit == installed ? nil : String(commit)
+    }
+
+    public static func prepareSource(_ commit: String, replacing app: URL) async throws -> Staged {
+        guard let root = BrainProcess.readInstall()?.root else {
             throw Failure.tool("Rebuild from your OpenSkyDiver checkout with make app.")
         }
         let files = FileManager.default
@@ -57,18 +70,14 @@ public enum Updater {
                     echo "Switch to main and save your local changes before updating." >&2
                     exit 1
                 fi
-                git fetch --no-tags https://github.com/jakemoshel/openskydiver.git refs/heads/main
+                git fetch --no-tags "$4" refs/heads/main
                 target=$(git rev-parse FETCH_HEAD)
+                [ "$target" = "$2" ] || { echo "A newer update is available. Check again." >&2; exit 1; }
                 git merge-base --is-ancestor HEAD "$target" || { echo "Local main has diverged. Update it manually." >&2; exit 1; }
                 git merge --ff-only "$target"
-                [ "$(git rev-parse HEAD)" != "$2" ] || exit 0
                 SKYDRIFT_BUILD_OUT="$3" make app
                 codesign --verify --deep --strict "$3/OpenSkyDiver.app"
-                """#, "update", root, commit, folder.path])
-            guard files.fileExists(atPath: staged.path) else {
-                try files.removeItem(at: folder)
-                return nil
-            }
+                """#, "update", root, commit, folder.path, upstream])
             return Staged(app: staged, folder: folder)
         } catch {
             try? files.removeItem(at: folder)
@@ -161,12 +170,12 @@ public enum Updater {
         return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func run(_ tool: String, _ arguments: [String]) throws {
+    private static func run(_ tool: String, _ arguments: [String], output: Pipe? = nil) throws {
         let process = Process()
         let errors = Pipe()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments
-        process.standardOutput = FileHandle.nullDevice
+        process.standardOutput = output ?? FileHandle.nullDevice
         process.standardError = errors
         try process.run()
         let said = errors.fileHandleForReading.readDataToEndOfFile()
