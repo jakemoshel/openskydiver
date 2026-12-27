@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-26 · Daily update check
+
+The app checks at 5 PM local time and shows the same Update and Later choices only for a newer build. Added a schedule test across the spring daylight saving change.
+
 ## 2026-12-26 · Check before updating
 
 Check for Updates now shows Update and Later when a newer build is available. Source builds check the remote commit without changing the checkout. The signed build and 384 Swift tests passed.

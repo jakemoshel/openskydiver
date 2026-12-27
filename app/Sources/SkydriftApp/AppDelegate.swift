@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             }
         ].compactMap { $0 }
     }
+    private var dailyCheck: Timer?
     private var changes: Set<AnyCancellable> = []
     private var icon: PillState.Icon?
 
@@ -67,6 +68,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if state.voiceOnDisk { state.prepareVoice() }
         updateIcon()
         state.checkForUpdates = { [weak self] in self?.checkForUpdates() }
+
+        scheduleDailyCheck()
+        NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.scheduleDailyCheck() }.store(in: &changes)
 
         if state.onboarded {
             state.connect()
@@ -185,7 +191,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         return state.updateProgress == nil
     }
 
-    @objc private func checkForUpdates() {
+    private func scheduleDailyCheck() {
+        dailyCheck?.invalidate()
+        guard let date = UpdateCheck.nextDailyCheck(after: Date()) else { return }
+        let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.scheduleDailyCheck()
+                if Calendar.current.isDate(Date(), equalTo: date, toGranularity: .minute) {
+                    self?.runUpdateCheck(automatic: true)
+                }
+            }
+        }
+        dailyCheck = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    @objc private func checkForUpdates() { runUpdateCheck(automatic: false) }
+
+    private func runUpdateCheck(automatic: Bool) {
         guard state.updateProgress == nil else { return }
         state.updateProgress = "Checking…"
         let app = Bundle.main.bundleURL
@@ -202,6 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 } else {
                     available = try await Updater.availableSourceCommit().map(Update.source)
                 }
+                if automatic && available == nil { return }
                 let result = NSAlert()
                 NSApp.activate(ignoringOtherApps: true)
                 guard let available else {
@@ -242,7 +266,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             } catch {
                 AppLog.shared.write("update failed: \(error.localizedDescription)")
                 let alert = NSAlert()
-                alert.messageText = state.updateProgress == "Checking…" ? "Couldn’t check for updates" : "Couldn’t install the update"
+                let checking = state.updateProgress == "Checking…"
+                if automatic && checking { return }
+                alert.messageText = checking ? "Couldn’t check for updates" : "Couldn’t install the update"
                 alert.informativeText = error.localizedDescription
                 alert.addButton(withTitle: "OK")
                 alert.addButton(withTitle: "View Releases")

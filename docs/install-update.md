@@ -43,6 +43,8 @@ If you use local Parakeet speech recognition, run `scripts/setup-local-ai.sh --v
 
 ## Update from the menu bar
 
+OpenSkyDiver checks at 5 PM local time while the app is running and your Mac is awake. It only opens the update dialog when a newer version is available. Missed checks wait until the next day. Use **Check for Updates…** any time.
+
 If a newer version is available, choose **Update** to install and relaunch or **Later** to keep working. Source builds fast-forward a clean main branch to the upstream commit and run `make app` in the registered checkout. Save changes first. If you use a fork or another branch, update manually.
 
 For a disk image install, the app checks GitHub for a newer release. The app downloads the release's disk image, checks it against the published SHA-256 file and the app's code signature, replaces itself and reopens. If OpenSkyDiver is busy, it asks before stopping. The preview is ad hoc signed, so macOS may ask you to grant permissions again.

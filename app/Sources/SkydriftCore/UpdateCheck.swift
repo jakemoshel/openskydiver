@@ -1,6 +1,11 @@
 import Foundation
 
 public enum UpdateCheck {
+    public static func nextDailyCheck(after now: Date, calendar: Calendar = .current) -> Date? {
+        calendar.nextDate(after: now, matching: DateComponents(hour: 17, minute: 0, second: 0),
+                          matchingPolicy: .nextTime)
+    }
+
     public static let releasesPage = URL(string: "https://github.com/jakemoshel/openskydiver/releases")!
     private static let feed = URL(string: "https://api.github.com/repos/jakemoshel/openskydiver/releases?per_page=100")!
 

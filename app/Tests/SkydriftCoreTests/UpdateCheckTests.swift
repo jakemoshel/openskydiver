@@ -44,3 +44,13 @@ import Testing
     #expect(UpdateCheck.checksum(for: name, in: "abc123  \(name)\n") == nil)
     #expect(UpdateCheck.checksum(for: name, in: "<html>Not Found</html>") == nil)
 }
+
+@Test func dailyCheckUsesLocalFivePMEvenAcrossDaylightSaving() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+    let before = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 16, minute: 59)))
+    let today = try #require(UpdateCheck.nextDailyCheck(after: before, calendar: calendar))
+    #expect(today == before.addingTimeInterval(60))
+    let tomorrow = UpdateCheck.nextDailyCheck(after: today, calendar: calendar)
+    #expect(tomorrow == calendar.date(from: DateComponents(year: 2026, month: 3, day: 8, hour: 17)))
+}
