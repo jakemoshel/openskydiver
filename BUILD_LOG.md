@@ -1,5 +1,11 @@
 # Build log
 
+## 2026-12-27 · Detect stalled microphone capture
+
+A simulated microphone that started without delivering buffers left the engine listening indefinitely. Hands-free capture now retries once with a fresh audio engine if input stalls before speech or starts with digital silence. Interrupted speech is discarded. Persistent loss reports an error. Local diagnostics record the first signal and speech detection without words or audio.
+
+Swift reported 391 tests with two opt-in skips. Synthetic tests covered a missing stream, digital silence, recovery, stale callbacks and a stalled hold. The cause of the live call symptom remains unconfirmed.
+
 ## 2026-12-27 · Shorter planner input and local browser commands
 
 The standard pixel prompt with observed turns fell from 2,728 to 1,409 cl100k_base tokens against 9012514. All 28 command signatures and the consent and credential instructions remain. This proxy excludes screenshots and user context. Live DeepSeek quality and billing were not measured.

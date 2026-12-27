@@ -104,7 +104,7 @@ public final class MicrophoneSource: VoiceAudioSource {
         var errorDescription: String? { "no input device" }
     }
 
-    private var engine = AVAudioEngine()
+    private lazy var engine = AVAudioEngine()
     private let voiceProcessing: Bool
     private var onSamples: (@Sendable ([Float]) -> Void)?
     private var observer: NSObjectProtocol?
@@ -151,6 +151,7 @@ public final class MicrophoneSource: VoiceAudioSource {
         onSamples = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
+        engine = AVAudioEngine()
     }
 
     private func open() throws {

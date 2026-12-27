@@ -252,6 +252,9 @@ public final class ParakeetVoiceEngine: ObservableObject {
     private var models: VoiceModels?
     private var loading: Task<Void, Never>?
     private var input: AsyncStream<Input>.Continuation?
+    private var inputCheck: Task<Void, Never>?
+    private var lastBuffer: ContinuousClock.Instant?
+    private var receivedSignal = false
     @Published public private(set) var awaitingMicrophonePermission = false
     /// A system permission prompt can outlive the hold that requested it.
     /// Only the current intent can use the result; a fresh hold can join
@@ -458,7 +461,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
         if models == nil { prepareModels() } else { openMicrophone() }
     }
 
-    private func openMicrophone() {
+    private func openMicrophone(retrying: Bool = false) {
         guard isOn, models != nil, input == nil, permittedMicrophoneSession == session else { return }
         permittedMicrophoneSession = nil
         let (stream, continuation) = AsyncStream<Input>.makeStream()
@@ -469,7 +472,28 @@ public final class ParakeetVoiceEngine: ObservableObject {
         }
         session += 1
         input = continuation
+        lastBuffer = nil
+        receivedSignal = false
         let mine = session
+        inputCheck = Task { [weak self] in
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(2)) } catch { return }
+                guard let self, self.session == mine, self.isOn else { return }
+                if let last = self.lastBuffer, ContinuousClock.now - last < .seconds(2), self.receivedSignal { continue }
+                let reason = self.lastBuffer == nil ? "no buffers" : self.receivedSignal ? "stream stopped" : "digital silence"
+                self.onNote?("microphone input lost: " + reason)
+                // Never join audio across an interruption or submit a clipped command.
+                let canRetry = !retrying && self.utterance == nil && self.mode == .handsFree
+                self.closeMicrophone()
+                if canRetry {
+                    self.permittedMicrophoneSession = self.session
+                    self.openMicrophone(retrying: true)
+                } else {
+                    self.fail("No microphone signal. Check the input device and mute setting, then try again.")
+                }
+                return
+            }
+        }
         if mode == .holdToTalk { beginUtterance() }
         refreshState()
         Task { [weak self] in
@@ -495,6 +519,8 @@ public final class ParakeetVoiceEngine: ObservableObject {
     }
 
     private func closeMicrophone() {
+        inputCheck?.cancel()
+        inputCheck = nil
         requestedMicrophoneSession = nil
         permittedMicrophoneSession = nil
         if let input {
@@ -524,6 +550,13 @@ public final class ParakeetVoiceEngine: ObservableObject {
     // MARK: - Speech
 
     private func ingest(_ samples: [Float], session mine: Int) async {
+        if !samples.isEmpty {
+            lastBuffer = .now
+            if !receivedSignal && samples.contains(where: { $0 != 0 }) {
+                receivedSignal = true
+                onNote?("microphone received a signal")
+            }
+        }
         onLevel?(AudioLevel.level(samples))
         if mode == .holdToTalk {
             guard let count = utterance?.samples.count else { return }
@@ -579,7 +612,10 @@ public final class ParakeetVoiceEngine: ObservableObject {
     }
 
     private func handle(_ event: SpeechEvent?, chunk: [Float], pause: Double) {
-        if event == .started, utterance == nil { beginUtterance() }
+        if event == .started, utterance == nil {
+            onNote?("speech detector started an utterance")
+            beginUtterance()
+        }
         utterance?.samples += chunk
         if event == .ended {
             utterance?.pause = pause

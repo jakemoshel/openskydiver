@@ -286,6 +286,50 @@ import Testing
         await wait("ready") { e.modelState == .ready }
     }
 
+    @Test func stalledCaptureRetriesOnceThenReportsFailure() async throws {
+        let e = engine()
+        var error = ""
+        e.onError = { error = $0 }
+        e.turnOn()
+        await wait("listening") { e.state == .listening }
+        for _ in 0..<60 where error.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(source.starts == 2)
+        #expect(!e.isOn && source.emit == nil && error.contains("microphone"))
+    }
+
+    @Test func silentInputRecoversAndIgnoresTheOldTap() async throws {
+        let e = engine()
+        var texts: [String] = []
+        e.onTranscript = { text, _, _ in texts.append(text) }
+        e.turnOn()
+        await wait("listening") { e.state == .listening }
+        let oldTap = try #require(source.emit)
+        for _ in 0..<35 where source.starts == 1 {
+            oldTap(quiet)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(source.starts == 2)
+        oldTap(loud)
+        say([loud, loud, quiet, quiet])
+        await wait("recovered transcript") { !texts.isEmpty }
+        #expect(texts == ["loud=\(2 * VoiceAudio.chunk) all=\(4 * VoiceAudio.chunk)"])
+        e.turnOff()
+    }
+
+    @Test func interruptedHoldCannotSubmitClippedSpeech() async throws {
+        let e = engine()
+        e.mode = .holdToTalk
+        var error = ""
+        e.onError = { error = $0 }
+        e.keyDown()
+        await wait("hearing") { e.state == .hearing }
+        say([loud, loud])
+        for _ in 0..<55 where error.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        e.keyUp()
+        #expect(!error.isEmpty && source.starts == 1 && source.emit == nil)
+        #expect(await transcriber.calls.isEmpty)
+    }
+
     @Test func withoutMicrophonePermissionItTurnsItselfOff() async {
         let e = engine(allowed: false)
         var error = ""
