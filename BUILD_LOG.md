@@ -35,3 +35,7 @@ The TypeSafe Jev adapter was removed. Saved app selections use the built-in rule
 ## 2026-12-26 · Task controls
 
 The brain rejects malformed task IDs before changing the selected task. All 17 server tests passed, including a WebSocket regression for boolean, fractional and malformed string IDs.
+
+## 2026-12-26 · Shared task queue
+
+Task creation now reserves the SQLite writer before checking for active work. A two-connection regression reproduced the lost selection. All 20 task store and safety tests passed after the fix.
