@@ -44,8 +44,8 @@ async def until(ws, kind, **fields):
 
 
 @asynccontextmanager
-async def client(mode="dry-run"):
-    hub = Hub(Config(provider="fake", decider="fake", stt="fake:search"))
+async def client(mode="dry-run", *, hub=None):
+    hub = hub or Hub(Config(provider="fake", decider="fake", stt="fake:search"))
     with TemporaryDirectory(dir="/tmp") as tmp:
         path = tmp + "/ws"
         async with (
@@ -499,5 +499,50 @@ def test_spoken_browser_commands_dispatch_once_without_planning(monkeypatch):
                 assert [cmd["line"] for cmd in commands] == [expected]
                 await ack(ws, commands[0])
                 await until(ws, "computer.label.updated", label="Listening")
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("explicit_say", [False, True])
+def test_desktop_answer_arrives_once_before_listening(monkeypatch, explicit_say):
+    """Exercise the real socket and acknowledgements used by the Mac overlay."""
+    spec = "codex:fixture"
+    answer = "The meeting is Friday."
+
+    class Planner:
+        name = spec
+        supports_images = True
+
+        async def stream(self, messages, *, images, max_tokens):
+            if explicit_say:
+                yield f'say "{answer}"\n'
+            yield f'done "{answer}"\n'
+
+    monkeypatch.setattr("skydrift.server.session.get_provider", lambda *_: Planner())
+
+    async def run():
+        hub = Hub(Config(provider=spec, decider="local"), app_consent=spec)
+        hub.planner_policy.verified_spec = spec
+        async with client(hub=hub) as (ws, _):
+            await send(ws, "input.text.final", text="Summarize this email.", app_name="Mail")
+            replies, commands = [], []
+            async with asyncio.timeout(3):
+                while True:
+                    event = json.loads(await ws.recv())
+                    kind, data = event["type"], event["data"]
+                    assert kind != "error", data
+                    if kind == "computer.commands":
+                        for command in data["cmds"]:
+                            commands.append(command["line"])
+                            await ack(ws, command)
+                    elif kind == "say":
+                        replies.append(data["text"])
+                    elif kind == "computer.label.updated" and data["label"] == "Listening":
+                        break
+            expected = [f'done "{answer}"']
+            if explicit_say:
+                expected.insert(0, f'say "{answer}"')
+            assert commands == expected
+            assert replies == [answer]
 
     asyncio.run(run())
