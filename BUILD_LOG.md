@@ -43,3 +43,7 @@ Task creation now reserves the SQLite writer before checking for active work. A 
 ## 2026-12-26 · Held-key cleanup test
 
 The simulated client now checks and acknowledges release all after a denied shortcut. The 17 server tests took 0.29 seconds locally, down from 30.40 seconds.
+
+## 2026-12-26 · Gemini Live disconnects
+
+Both receive paths report the peer's close code or 1006 if the connection vanished without a close frame. All 67 Gemini and provider regression tests passed with deprecations treated as errors.

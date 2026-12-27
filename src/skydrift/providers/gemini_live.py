@@ -55,6 +55,11 @@ def build_ws_url(base_url: str = DEFAULT_BASE_URL) -> str:
     return f"{scheme}://{host}/ws/google.ai.generativelanguage.{version}.GenerativeService.BidiGenerateContent"
 
 
+def _closed_error(exc: ConnectionClosed) -> ProviderError:
+    code = exc.rcvd.code if exc.rcvd is not None else 1006
+    return ProviderError(f"Gemini Live WebSocket closed (code={code})")
+
+
 def _decode_ws_message(raw: str | bytes | bytearray) -> dict[str, Any]:
     if isinstance(raw, (bytes, bytearray)):
         raw = raw.decode("utf-8")
@@ -359,7 +364,7 @@ class GeminiLiveSession:
             except ConnectionClosed as exc:
                 if not self._closed and self.state.valid_handle(self._clock()) and await self._rotate(on_drop=True):
                     continue
-                raise ProviderError(f"Gemini Live WebSocket closed (code={exc.code})") from exc
+                raise _closed_error(exc) from exc
             msg = _decode_ws_message(raw)
             self._handle_control_fields(msg)
             self._consecutive_drops = 0
@@ -547,7 +552,7 @@ class GeminiLiveSession:
                 except ConnectionClosed as exc:
                     if await self.reconnect(timing=timing):
                         continue
-                    raise ProviderError(f"Gemini Live WebSocket closed (code={exc.code})") from exc
+                    raise _closed_error(exc) from exc
 
                 msg = _decode_ws_message(raw)
                 self._handle_control_fields(msg)
