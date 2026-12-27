@@ -88,8 +88,7 @@ BIN="$(scripts/swiftpm.sh build -c "$CONFIG" --show-bin-path)"
 
 make_app() {
   name="$1"; exe="$2"; plist="$3"; ents="$4"; icon="${5:-}"
-  app="$OUT/$name.app"
-  rm -rf "$app"
+  app="$stage/$name.app"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   cp "$BIN/$exe" "$app/Contents/MacOS/$name"
   if [ "$CONFIG" = release ]; then strip -S "$app/Contents/MacOS/$name"; fi  # debug info names the folders on this Mac
@@ -106,7 +105,7 @@ make_app() {
   if [ -n "$icon" ]; then cp "$icon" "$app/Contents/Resources/AppIcon.icns"; fi
   if [ "$name" = OpenSkyDiver ]; then
     # The licenses of the code inside ask for their text to travel with every copy.
-    cp -R "$BIN/Skydrift_SkydriftClient.bundle" "$app/Contents/Resources/"
+    cp -RX "$BIN/Skydrift_SkydriftClient.bundle" "$app/Contents/Resources/"
     mkdir "$app/Contents/Resources/Legal"
     cp -R ../LICENSE ../THIRD_PARTY_NOTICES.md ../licenses "$app/Contents/Resources/Legal/"
   fi
@@ -120,9 +119,15 @@ make_app() {
   sign_item "$app" "$ents"
   codesign --verify --strict --deep "$app"
   scripts/check-entitlements.sh "$app" "$ents"
+  rm -rf "$OUT/$name.app"
+  mv "$app" "$OUT/"
+  app="$OUT/$name.app"
   echo "    built $app ($(codesign -dv "$app" 2>&1 | grep -E '^(Identifier|Signature|Authority)' | tr '\n' ' '))"
 }
 
+# File Provider adds FinderInfo to bundles on synced desktops, which breaks signing.
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
 mkdir -p "$OUT"
 make_app "OpenSkyDiver" SkydriftApp Resources/Skydrift-Info.plist Resources/Skydrift.entitlements Resources/AppIcon.icns
 make_app "FixtureApp" FixtureApp Resources/FixtureApp-Info.plist Resources/FixtureApp.entitlements
