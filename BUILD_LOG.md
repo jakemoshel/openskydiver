@@ -1,5 +1,13 @@
 # Build log
 
+## 2026-12-27 · Shorter planner input and local browser commands
+
+The standard pixel prompt with observed turns fell from 2,728 to 1,409 cl100k_base tokens against 9012514. All 28 command signatures and the consent and credential instructions remain. This proxy excludes screenshots and user context. Live DeepSeek quality and billing were not measured.
+
+Eight browser phrases previously classified for visual planning produced the intended local key commands in 800 offline WebSocket trials (100 per phrase). Median transcript-to-command times ranged from 0.25 to 0.30 ms and p95 from 0.28 to 0.34 ms. No input reached a real browser.
+
+Page preparation skips an extra control query unless a pending launch requires window verification. With a simulated 10 ms client delay across 100 trials each, median/p95 preparation fell from 22.51/22.76 to 11.31/11.40 ms. The normal pre-turn control refresh and secure field check remain. All 2,300 Python tests passed.
+
 ## 2026-12-27 · Launch events and repeated page reads
 
 Unconfirmed launches now wake on foreground and frame events. In 100 simulated handoffs with the right app already in front and a changed frame arriving immediately after the wait began, median/p95 frame-to-resume time fell from 51.15/51.26 ms to 0.033/0.049 ms. This measures polling overhead only.

@@ -71,6 +71,7 @@ def test_the_paper_beside_the_canvas_is_explained_in_one_turn(monkeypatch):
             return await answer(ws, {"text_beside": "Agents that never sleep. " * 40, "text": "toolbar"}, TOOLBAR)
 
     cmds, reads = run(go())
+    assert reads[:2] == [None, "text_beside"]
     assert "Agents that never sleep." in str(seen[0]) and "text" not in reads
     assert [c["line"] for c in cmds] == [DIAGRAM, 'done "They wake up by themselves."'] and len(seen) == 1
     assert cmds[0]["verb"] == "paste_drawing"
