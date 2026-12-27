@@ -138,6 +138,9 @@ def test_held_modifier_needs_separate_confirmation():
             second = await until(ws, "confirm.request")
             assert "held: cmd" in second["summary"]
             await send(ws, "confirm.reply", confirm_id=second["confirm_id"], approved=False)
+            release = (await until(ws, "computer.commands"))["cmds"][0]
+            assert release["line"] == "release all"
+            await ack(ws, release)
             assert "denied" in (await work)[-1]
             assert not s.held
 
@@ -460,5 +463,19 @@ def test_consecutive_shortcuts_have_separate_local_traces(tmp_path):
             actions = [row for row in rows if row["type"] == "local_action"]
             assert [row["request_number"] for row in actions] == [1, 2]
             assert all(row["location"] == "local" and row["outcome"] == "ok" for row in actions)
+
+    asyncio.run(run())
+
+
+def test_task_events_never_round_or_coerce_another_tasks_id():
+    async def run():
+        async with client() as (ws, s):
+            task = s.tasks.add("keep running")
+            for invalid in (True, task.id + 0.5, "0_1"):
+                await send(ws, "task.finish", task_id=invalid)
+                await until(ws, "error", code="bad_event")
+                assert s.tasks.active() == task
+            await send(ws, "task.finish", task_id=str(task.id))
+            await until(ws, "task.updated", state="done")
 
     asyncio.run(run())

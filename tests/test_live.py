@@ -293,3 +293,94 @@ def test_live_act_judges_the_outcome_not_the_typed_words():
     for failed in ("{line} (error: stale_target)", "{line} (denied: dangerous shell text)", "{line} (skipped: interrupted)",
                    "busy: a delegated task is running (task stop to cancel it)", "denied: not now"):
         assert not asyncio.run(run(failed))["ok"], failed
+
+
+def test_remote_close_stops_media_and_allows_an_immediate_restart():
+    async def run():
+        s, _ = local_session()
+        await s.live_start()
+        old = s.live
+        await old.backend.close()
+        await asyncio.wait_for(old.loops[0], 1)
+        assert s.live is None
+        assert all(loop.done() for loop in old.loops)
+        await s.live_start()
+        assert s.live is not None and s.live is not old
+        await s.live_stop()
+
+    asyncio.run(run())
+
+
+def test_realtime_abrupt_disconnect_emits_closed():
+    from unittest.mock import AsyncMock
+    from websockets.exceptions import ConnectionClosedError
+
+    async def run():
+        backend = OpenAIRealtimeBackend(api_key="k")
+        backend._ws = AsyncMock()
+        backend._ws.recv.side_effect = ConnectionClosedError(None, None)
+        events = [event async for event in backend.events()]
+        assert [event.kind for event in events] == ["error", "closed"]
+        assert "1006" in events[0].text
+
+    asyncio.run(run())
+
+
+def test_live_keeps_target_like_text_literal_outside_coordinates():
+    async def run():
+        s, _ = local_session()
+        await s.live_start()
+        try:
+            agent = s.live
+            await agent.tool_find("Search button")
+            for line in ('type "ping @t1"', 'type "ping @t99"', 'label 20 30 "ping @t1"'):
+                resolved, error = await agent._resolve_line(line)
+                assert not error and resolved.endswith(line[line.index('"'):])
+        finally:
+            await s.live_stop()
+
+    asyncio.run(run())
+
+
+def test_live_stops_the_batch_without_an_acknowledged_first_action():
+    async def run(outcome):
+        s, _ = local_session()
+        sent = []
+
+        async def live_act(lines):
+            sent.extend(lines)
+            return outcome
+
+        s.live_act = live_act
+        await s.live_start()
+        try:
+            result = await s.live.tool_act(['type "draft"', "press enter"])
+            assert not result["ok"]
+            assert sent == ['type "draft"']
+        finally:
+            await s.live_stop()
+
+    for outcome in (["cancelled"], []):
+        asyncio.run(run(outcome))
+
+
+def test_live_rejects_oversized_batches_before_any_action():
+    async def run():
+        s, _ = local_session()
+        sent = []
+
+        async def live_act(lines):
+            sent.extend(lines)
+            return ["wait 1 (ok)"]
+
+        s.live_act = live_act
+        await s.live_start()
+        try:
+            result = await s.live.tool_act(["wait 1"] * 13)
+            assert not result["ok"] and not sent
+            assert (await s.live.tool_act(["wait 1"] * 12))["ok"]
+            assert len(sent) == 12
+        finally:
+            await s.live_stop()
+
+    asyncio.run(run())

@@ -26,7 +26,9 @@ def _make_jpeg_frame(width: int, height: int) -> Frame:
     return Frame(jpeg=buf.getvalue(), width=width, height=height, t=0.0)
 
 
-def test_gemini_live_dropped_connection_is_capped_with_exponential_backoff():
+@pytest.mark.filterwarnings("error::DeprecationWarning")
+@pytest.mark.parametrize(("frame", "code"), [(Close(1011, "internal error"), 1011), (None, 1006)])
+def test_gemini_live_dropped_connection_is_capped_with_exponential_backoff(frame, code):
     """Transient 1011 drop loop must cap at max_reconnects and back off exponentially."""
     attempts = 0
     sleep_delays: list[float] = []
@@ -37,7 +39,7 @@ def test_gemini_live_dropped_connection_is_capped_with_exponential_backoff():
         ws = AsyncMock()
         ws.recv.side_effect = [
             json.dumps({"setupComplete": {}}),
-            ConnectionClosedError(Close(1011, "internal error"), None),
+            ConnectionClosedError(frame, None),
         ]
         cm = AsyncMock()
         cm.__aenter__.return_value = ws
@@ -66,7 +68,7 @@ def test_gemini_live_dropped_connection_is_capped_with_exponential_backoff():
             patch("skydrift.providers.gemini_live.asyncio.sleep", side_effect=fake_sleep),
         ):
             await sess.connect()
-            with pytest.raises(ProviderError, match="closed \\(code=1011\\)"):
+            with pytest.raises(ProviderError, match=rf"closed \(code={code}\)"):
                 await sess.recv_message()
 
     asyncio.run(_run())

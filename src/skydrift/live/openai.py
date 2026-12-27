@@ -177,7 +177,8 @@ class OpenAIRealtimeBackend:
             try:
                 ev = json.loads(await self._ws.recv())
             except ConnectionClosed as exc:
-                yield LiveEvent("error", text=f"closed ({exc.code})")
+                code = exc.rcvd.code if exc.rcvd is not None else 1006
+                yield LiveEvent("error", text=f"closed ({code})")
                 yield LiveEvent("closed")
                 return
             kind = ev.get("type", "")

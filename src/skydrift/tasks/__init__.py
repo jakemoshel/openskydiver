@@ -68,8 +68,11 @@ class TaskStore:
         now = time.time()
         status = "queued"
         with self.db:
-            if activate or self.active() is None:
+            # Reserve the writer before checking which task is active.
+            self.db.execute("BEGIN IMMEDIATE")
+            if activate:
                 self._deactivate()
+            if activate or self.active() is None:
                 status = "active"
             cur = self.db.execute(
                 "INSERT INTO tasks (title, status, created, updated) VALUES (?,?,?,?)", (title, status, now, now)

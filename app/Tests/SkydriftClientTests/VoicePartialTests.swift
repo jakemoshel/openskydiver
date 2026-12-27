@@ -315,8 +315,11 @@ import Testing
         await transcriber.hold()
         fakes.say([loud, loud, loud])
         await waitForCalls(1)
-        fakes.say(Array(repeating: loud, count: 7))
-        await settle()
+        // An empty buffer marks the end of the queued audio without adding samples.
+        var drained = false
+        e.onLevel = { if $0 == 0 { drained = true } }
+        fakes.say(Array(repeating: loud, count: 7) + [[]])
+        await fakes.wait("queued audio consumed") { drained }
         #expect(await transcriber.calls == [3 * VoiceAudio.chunk])  // two more were due
         await transcriber.release()
         await fakes.wait("first") { log.partials.count == 1 }

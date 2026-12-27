@@ -31,3 +31,43 @@ The TypeSafe Jev adapter was removed. Saved app selections use the built-in rule
 - Verified held-voice app aliases and duplicate rejection with the macOS Swift suite. Replayed the observed transcripts through the Python session tests.
 - Published the experimental Phonon-2 MLX command adapter on Hugging Face. Held-out synthetic exact matches were 120/128 for desktop commands and 64/96 for app commands. The app continues to use Phonon Nano by default.
 - Added curved arrows and connectors for screen annotations and varied the hand-drawn strokes across marks.
+
+## 2026-12-26 · Task controls
+
+The brain rejects malformed task IDs before changing the selected task. All 17 server tests passed, including a WebSocket regression for boolean, fractional and malformed string IDs.
+
+## 2026-12-26 · Shared task queue
+
+Task creation now reserves the SQLite writer before checking for active work. A two-connection regression reproduced the lost selection. All 20 task store and safety tests passed after the fix.
+
+## 2026-12-26 · Held-key cleanup test
+
+The simulated client now checks and acknowledges release all after a denied shortcut. The 17 server tests took 0.29 seconds locally, down from 30.40 seconds.
+
+## 2026-12-26 · Gemini Live disconnects
+
+Both receive paths report the peer's close code or 1006 if the connection vanished without a close frame. All 67 Gemini and provider regression tests passed with deprecations treated as errors.
+
+## 2026-12-26 · Restart Live after disconnect
+
+A provider close now releases the live session and stops media processing before reporting the disconnect. A fake provider reproduced the blocked restart. All 50 live, audio and frame tests passed.
+
+## 2026-12-26 · Realtime close event
+
+OpenAI Realtime reports a missing close frame as 1006 and emits the closed event without accessing a deprecated property. All 15 live tests passed with deprecations treated as errors.
+
+## 2026-12-26 · Literal text in Live commands
+
+Live resolves screen references only in the coordinate argument. Typed mentions and label text stay intact. The regression reproduced a mention turning into pixel coordinates. All 17 focused tests passed.
+
+## 2026-12-26 · Live command cancellation
+
+Live requires a successful result before sending the next command. A cancelled or missing typing result now prevents a following Enter. All 97 Live, stop barrier and review tests passed.
+
+## 2026-12-26 · Live batch limit
+
+The existing 12-command limit now rejects a larger request before any action runs. The regression covers both 12 and 13 commands. All 18 Live tests passed.
+
+## 2026-12-26 · Partial transcript test timing
+
+The voice test now waits for all queued samples before releasing the first transcription. A 12 ms delay per fake detector step reproduced the failure and passed with the new synchronization. Removed the delay and verified all 489 Swift tests.

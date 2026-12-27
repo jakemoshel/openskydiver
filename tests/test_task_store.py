@@ -123,3 +123,22 @@ def test_each_change_commits_once_with_its_history(mutate):
         mutate(s)
     assert not s.db.in_transaction
     assert s.list() == before
+
+
+def test_new_task_queues_behind_another_writers_first_task(tmp_path):
+    path = tmp_path / "shared.sqlite"
+    first = TaskStore(path)
+    second = TaskStore(path)
+
+    def other_writer(sql):
+        if sql.startswith("BEGIN"):
+            first.add("already running")
+
+    second.db.set_trace_callback(other_writer)
+    try:
+        added = second.add("later")
+        assert second.active().title == "already running"
+        assert added.status == "queued"
+    finally:
+        first.close()
+        second.close()

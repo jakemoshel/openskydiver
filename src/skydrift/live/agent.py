@@ -239,9 +239,11 @@ class LiveAgent:
     async def close(self) -> None:
         self.closed = True
         self.cancel_tools()
-        for t in self.loops:
+        # A provider disconnect initiates shutdown from the event loop itself.
+        others = [t for t in self.loops if t is not asyncio.current_task()]
+        for t in others:
             t.cancel()
-        await asyncio.gather(*self.loops, return_exceptions=True)
+        await asyncio.gather(*others, return_exceptions=True)
         await self.backend.close()
 
     def cancel_tools(self) -> None:
@@ -347,7 +349,8 @@ class LiveAgent:
             except Exception as exc:
                 self.metrics.errors.append(f"{type(exc).__name__}: {exc}"[:200])
             if ev.kind == "closed":
-                await self.s.emit("live.state", on=False, provider=self.backend.name, error="live session closed")
+                if self.s.live is self:
+                    await self.s.live_stop(error="live session closed")
                 return
 
     async def _on_event(self, ev: LiveEvent) -> None:
@@ -425,7 +428,8 @@ class LiveAgent:
 
     async def _resolve_line(self, line: str) -> tuple[str | None, str | None]:
         """Replace @"target" / @tN with coordinates. Returns (line, error)."""
-        m = None if line.lstrip().lower().startswith("open_url") else REF.search(line)
+        target = re.match(r"\s*(\w+)\s+", line)
+        m = REF.match(line, target.end()) if target and target[1].lower() in COORDINATE_VERBS else None
         if m:
             desc = m.group(1) or m.group(2)
             if desc:
@@ -460,9 +464,11 @@ class LiveAgent:
             lines = [l for l in lines.splitlines() if l.strip()]
         if not lines:
             return {"ok": False, "error": "no lines"}
+        if len(lines) > 12:
+            return {"ok": False, "error": "send at most 12 commands per call"}
         done: list[str] = []
         async with self.act_lock:
-            for line in lines[:12]:
+            for line in lines:
                 resolved, err = await self._resolve_line(line.strip())
                 if err:
                     return {"ok": False, "done": done, "error": err}
@@ -470,9 +476,7 @@ class LiveAgent:
                 status = out[-1] if out else "no result"
                 done.append(status)
                 self.last_act_t = self.s.clock.now()
-                if ACT_OK_RE.search(status):
-                    continue
-                if "denied" in status or "error" in status or "skipped" in status or "busy" in status:
+                if not ACT_OK_RE.search(status):
                     return {"ok": False, "done": done, "error": status}
         return {"ok": True, "done": done}
 
