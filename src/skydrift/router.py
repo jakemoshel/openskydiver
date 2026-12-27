@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 
 from .decide import base as dq
+from .task_context import is_followup
 from .decide.base import Decider
 from .fastpath import WAKE_ADDRESS, FastPath, is_visual_guidance, strip_utterance
 from .safety.request import ABOUT_THE_BOX_RE, is_ai_chat_app, message_for_here
@@ -261,21 +262,48 @@ _SOCIAL = re.compile(
 _LITERAL = re.compile(r"^(?:type|dictate|say|write|send|text|reply|compose|draft|search)\b", re.I)
 
 
+# Human-directed, reported or deferred speech can contain an exact device
+# command. Evaluate these cues before matching shortcuts or resolving "it".
+_CONVERSATION = re.compile(
+    r"\b(?:your (?:phone|screen|computer|laptop|messages?|email|account|instagram)|"
+    r"(?:when|once|after) (?:you|we|they) |(?:is|was) what (?:i|he|she|they) (?:said|told)|"
+    r"(?:it['’]s|i['’]m|it is) (?:cold|hot|freezing)|(?:after (?:class|school)|later|tomorrow) for me)\b|"
+    r"^(?:i (?:need|have|want|was|think|guess|told|love|like|saw|heard|went|feel|got)|i['’]ll|we (?:need|should|were)|"
+    r"let['’]s|see you|thanks|by the way|you (?:should|said|can)|how do you)\b|"
+    r"^(?:hey|hi|oh my|dude|bro|haha|wow|guess what|make it (?:home|to))\b|"
+    r"^what(?:['’]s| is) the (?:website|site)(?: name)?(?: called)?[.?!]*$|"
+    r"^(?:show me how|help me).*\blater[.!?]*$", re.I,
+)
+_REPORTED = re.compile(r'["“”]|\b(?:said|says|say|saying|asked|told|example(?!\.)|quote|pretend|imagine)\b', re.I)
+_SHORT_ANSWER = re.compile(
+    r"^(?:(?:the |my )?[\w@.-]+(?: [\w@.-]+){0,2}|(?:yes|no),? (?:the |my )?[\w.-]+)[.!]*$", re.I,
+)
+_NAVIGATION = re.compile(r"^(?:go to|open|show|switch to|navigate to)\b", re.I)
+
+
 def hands_free_request(text: str, fastpath: FastPath, *, app: str = "", answering: bool = False,
-                       dictating: bool = False, paused: bool = False) -> str | None:
-    """Filter microphone input before it can invalidate a running task."""
+                       dictating: bool = False, paused: bool = False, recent: bool = False) -> str | None:
+    """Choose a complete addressed request before it can interrupt the current task."""
     raw = text.strip()
-    if WAKE_RE.match(raw):
-        return raw
+    if not raw:
+        return None
 
     def action(sentence: str) -> str:
         lead = re.sub(r"^(?:all right|alright|actually|yeah|uh|um)\b[, ]*", "", sentence, flags=re.I)
         return re.sub(r"^help me (?:to )?", "", ALL_LEADIN_RE.sub("", lead), flags=re.I).strip()
 
-    def command(sentence: str) -> bool:
+    def social(sentence: str) -> bool:
         body = action(sentence)
-        if not body or _SOCIAL.match(body):
+        return bool(_SOCIAL.match(body) or _CONVERSATION.search(body) or BYSTANDER_GREETING_RE.match(sentence))
+
+    def command(sentence: str) -> bool:
+        if WAKE_RE.match(sentence):
+            return True
+        body = action(sentence)
+        if not body or social(sentence):
             return False
+        if recent and is_followup(sentence):
+            return True
         return bool(
             _DEVICE_ACTION.match(body) or FOCUSED_STRONG_COMMAND_RE.match(body)
             or (_SCREEN_REQUEST.match(body) and _SCREEN_REFERENCE.search(body))
@@ -285,22 +313,48 @@ def hands_free_request(text: str, fastpath: FastPath, *, app: str = "", answerin
 
     parts = re.split(r"(?<=[.!?])\s+", raw)
     first = parts[0]
-    body = action(first)
-    if command(first) or (_LITERAL.match(body) and not _SOCIAL.match(body)):
-        # Preserve dictated content and multi-step instructions.
-        if (len(parts) == 2 and not _LITERAL.match(body) and _SOCIAL.match(action(parts[1]))
-                and not fastpath.has_negation(raw)):
-            return first
+    body = action(strip_utterance(first) if WAKE_RE.match(first) else first)
+    # Never cut up dictated prose, search terms or a message body.
+    if _LITERAL.match(body):
+        if WAKE_RE.match(first) or EXPLICIT_TYPE_RE.match(first):
+            return raw
+        return None if social(first) else raw
+
+    if command(first):
+        if len(parts) == 1 or fastpath.has_negation(raw):
+            return raw
+        # Preserve linked instructions. If a separate conversation follows,
+        # do not append it to the task or store it in the next turn's context.
+        for index, sentence in enumerate(parts[1:], 1):
+            if WAKE_RE.match(sentence):
+                continue
+            if (social(sentence) or re.match(r"^(?:hey|hi)\b", sentence, re.I)
+                    or (sentence.endswith("?") and not command(sentence))):
+                return " ".join(parts[:index])
         return raw
+
     if len(parts) > 1:
-        # Salvage only standalone navigation, never quoted or negated speech.
-        last = parts[-1]
-        if (re.match(r"^(?:can|could|would) you (?:go to|open|show)\b", last, re.I)
-                and command(last) and not fastpath.has_negation(raw)
-                and not re.search(r'["“”]|\b(?:said|says|say|asked|told|never|instead|example)\b', raw, re.I)):
-            return last
+        # Only a clear wake phrase or unambiguous navigation can follow
+        # chatter. A repeated destination counts once. Never stitch together
+        # competing commands or pull actions from quoted or negated speech.
+        if fastpath.has_negation(raw) or _REPORTED.search(raw):
+            return None
+        candidate = None
+        for sentence in parts[1:]:
+            if WAKE_RE.match(sentence):
+                candidate = sentence
+            elif (_NAVIGATION.match(action(sentence)) and command(sentence)
+                  and not re.match(r"^(?:hey|hi)\b", first, re.I)):
+                if candidate and strip_utterance(candidate).casefold() != strip_utterance(sentence).casefold():
+                    return None
+                candidate = sentence
+            elif candidate and not (social(sentence) or re.fullmatch(r"(?:yeah|okay|ok|thanks)[.!]*", sentence, re.I)):
+                return None
+        return candidate
+
+    if social(first) or raw.endswith("?") or re.match(r"^(?:hey|hi)\b", first, re.I):
         return None
-    if (answering or dictating) and not _SOCIAL.match(body) and not raw.endswith("?"):
+    if dictating or (answering and _SHORT_ANSWER.fullmatch(raw)):
         return raw
     return None
 

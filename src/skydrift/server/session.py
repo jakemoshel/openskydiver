@@ -49,6 +49,7 @@ from ..act.events import held_from_names
 from ..router import LITERAL_SAY_RE, WAKE_RE, clean_dictation, fix_at_sign, hands_free_request, route_utterance
 from ..safety.gate import is_browser_app
 from ..safety.request import is_ai_chat_app, message_for_here, shows_canvas
+from ..task_context import Exchange, TaskContext
 from ..tasks import TaskStore
 from ..types import Frame
 from ..telemetry import model_call, request_number
@@ -177,16 +178,6 @@ AX_HINT_MAX_ITEMS = 15
 AX_HINT_MAX_CHARS = 500
 AX_HINT_HEADER = "Visible controls (untrusted labels, exact centers):"
 AX_HINT_ROLES = EXACT_INTERACTIVE_ROLES | TEXT_ROLES | BUTTON_ROLES
-
-
-@dataclass
-class Exchange:
-    t: float
-    request: str
-    app: str = ""
-    said: str = ""
-    status: str = ""
-    outcome: str = ""
 
 
 class ShortcutNotSent(Exception):
@@ -417,6 +408,7 @@ class Session:
         self.paused_task = None  # 1-slot resume memory for interrupted tasks
         self.bound_pid = None  # utterance-bound app PID from client
         self.fastpath = FastPath()
+        self.task_context = TaskContext()
         self.exchanges: deque[Exchange] = deque(maxlen=EXCHANGE_MAX)
         self._active_exchange: Exchange | None = None
         self.asked_at: float | None = None
@@ -1121,6 +1113,7 @@ class Session:
 
         started = self.clock.now()
         self.log("user_stop", scope=scope)
+        self.task_context.clear()
         self._drop_utterances()  # one still being routed must not start a task now
         generation = self.generation
         self._cancel_pending_actions_before(generation)
@@ -1282,7 +1275,7 @@ class Session:
 
     async def start(
         self, text, mode=None, provider=None, decider=None, key=None, *, selected_text: str = "",
-        said: bool = False, speech_app_pid: int | None = None, retire_voice_stream: bool = False,
+        said: bool = False, answering: bool = False, speech_app_pid: int | None = None, retire_voice_stream: bool = False,
     ):
         """Start a submitted task. Command intent and cloud disclosure are separate checks."""
         if self.planner_policy is not None and (not said or key is not None):
@@ -1317,13 +1310,17 @@ class Session:
             b.prepared_speech = self._take_speech_plan(text, speech_app_pid, selected_text)
         self._typed_into = None
         self._clear_asked()
-        if (history := self.recent_exchanges_hint()) and self.planner_policy is None:
-            b.hints.append(history)
         exchange = Exchange(
             t=self.clock.now(),
             request=text,
             app=self.bound_app or self.current_app(),
         )
+        if self.planner_policy is not None:
+            history = self.task_context.begin(exchange, self.cfg.provider, answering=answering)
+        else:
+            history = self.recent_exchanges_hint()
+        if history:
+            b.hints.append(history)
         self.exchanges.append(exchange)
         self._active_exchange = exchange
         t = self.tasks.activate(key) if key else self.tasks.add(text, activate=True)
@@ -1445,6 +1442,7 @@ class Session:
             summary = result.summary or reason or result.status
             self.tasks.note(summary, t.id)
             if exchange is not None:
+                exchange.t = self.clock.now()
                 exchange.status = result.status
                 exchange.outcome = summary
             if result.status == "done" and self.planner_policy is not None and not b.cfg.dry_run:
@@ -1493,6 +1491,8 @@ class Session:
             self.stopped.add(t.id)
             await self.emit("error", code="task", message="Task failed")
         finally:
+            if exchange is not None and not exchange.status and t.id in self.stopped:
+                exchange.status = "error"
             if self._active_exchange is exchange:
                 self._active_exchange = None
         if self.current == t.id:
@@ -1502,15 +1502,17 @@ class Session:
         if self.status != "Listening":
             await self.label("Listening")
         if review_frame is not None and not self.stopping:
-            review = asyncio.create_task(self._record_completion_review(b, t.id, summary, review_frame))
+            review = asyncio.create_task(self._record_completion_review(b, t.id, summary, review_frame, exchange))
             self._completion_reviews.add(review)
             review.add_done_callback(self._completion_reviews.discard)
 
-    async def _record_completion_review(self, brain, task_id, summary, frame):
+    async def _record_completion_review(self, brain, task_id, summary, frame, exchange=None):
         verdict = "unknown"
         try:
             verdict = await brain.review_completion(summary, frame)
         finally:
+            if exchange is not None:
+                exchange.review = verdict
             self.tasks.note({
                 "confirmed": "Result verified.",
                 "contradicted": "Needs attention: the screenshot contradicts the reported result.",
@@ -1537,6 +1539,7 @@ class Session:
 
     async def stop_spoken(self):
         """The user said "stop" or "cancel": end what runs, start nothing."""
+        self.task_context.clear()
         self._typed_into = None
         self._clear_asked()
         await self.stop(notify=False, require_fresh=False)
@@ -1566,7 +1569,7 @@ class Session:
             request = hands_free_request(
                 data["text"], self.fastpath, app=str(data.get("app_name") or ""),
                 answering=answering, dictating=self._still_typing(data) and not self._task_running(),
-                paused=bool(self.paused_task),
+                paused=bool(self.paused_task), recent=self.task_context.recent(self.clock.now(), self.cfg.provider),
             )
             if not request:
                 self.log("route", addressed=False, mode="ignore", reason="ambient")
@@ -1810,6 +1813,11 @@ class Session:
                 outcomes.append(f"{cmd.raw} (ok)")
         finally:
             if gen == self.generation:
+                if self.planner_policy is not None and outcomes and outcomes[-1].endswith("(ok)"):
+                    if commands[-1].verb in {"open_app", "open_url"}:
+                        self.task_context.navigated(self.clock.now(), self.cfg.provider)
+                    elif commands[-1].verb == "type":
+                        self.task_context.clear()
                 await self.label("Listening")
         return outcomes
 
@@ -2686,7 +2694,7 @@ class Session:
         if local_only:
             return False
         self.log("path", path="planner")
-        await self.start(rewritten, selected_text=selected_text, said=True,
+        await self.start(rewritten, selected_text=selected_text, said=True, answering=answering,
                          speech_app_pid=item.get("app_pid") if not explicit else None,
                          retire_voice_stream=retire_voice_stream)
 

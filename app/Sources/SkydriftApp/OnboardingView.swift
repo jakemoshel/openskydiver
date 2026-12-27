@@ -177,7 +177,7 @@ struct PlannerSetup: View {
     }
 
     static func disclosure(for brain: BrainChoice) -> String {
-        let screen = "Planning and final review send full screenshots of the active display to \(brain.name). Planning can also send relevant accessibility context and selected text."
+        let screen = "Planning and final review send full screenshots of the active display to \(brain.name). Planning may include accessibility labels, selected text and recent related requests and replies."
         if brain == BrainCatalog.chatGPT { return screen }
         return screen + " The app checks the connection with a synthetic image. Your provider may charge for these checks."
     }
@@ -213,7 +213,7 @@ struct PlannerSetup: View {
                             get: { state.model(for: state.brainChoice) },
                             set: { state.pick(model: $0, for: state.brainChoice, connectsPlanner: connectsFromPicker) }
                         ), connectDisclosure: connectsFromPicker
-                            ? "Choosing a model connects it to Vercel AI Gateway. Planning and review send full screenshots. Planning may include accessibility context and selected text. The synthetic-image connection check may incur a charge."
+                            ? "Choosing a model connects it to Vercel AI Gateway. Planning and review send full screenshots. Planning may include accessibility labels, selected text and recent related requests and replies. The synthetic-image connection check may incur a charge."
                             : nil)
                     }
                 } else {
