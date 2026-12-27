@@ -67,3 +67,7 @@ Live requires a successful result before sending the next command. A cancelled o
 ## 2026-12-26 · Live batch limit
 
 The existing 12-command limit now rejects a larger request before any action runs. The regression covers both 12 and 13 commands. All 18 Live tests passed.
+
+## 2026-12-26 · Partial transcript test timing
+
+The voice test now waits for all queued samples before releasing the first transcription. A 12 ms delay per fake detector step reproduced the failure and passed with the new synchronization. Removed the delay and verified all 489 Swift tests.
