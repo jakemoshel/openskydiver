@@ -12,6 +12,10 @@ enum ConnectionStatus: Equatable { case off, connecting, connected, unreachable(
 /// microphone in AppState+Voice.swift.
 @MainActor
 final class AppState: ObservableObject {
+    @Published var updating = false
+    var updateApp: () -> Void = {}
+    var updateTitle: String { updating ? "Updating…" : "Update App" }
+
     // MARK: Settings
 
     /// Drive uses the real pointer. Background acts inside `targetApp` and never without one.

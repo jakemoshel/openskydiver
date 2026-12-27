@@ -34,7 +34,7 @@ fi
 
 CONFIG="${SKYDRIFT_CONFIG:-release}"
 SIGN_ID="${SKYDRIFT_SIGN_ID:-$(sh scripts/installed-identity.sh)}"
-OUT="build"
+OUT="${SKYDRIFT_BUILD_OUT:-build}"
 
 # Auto-pick persistent local dev cert when present so TCC permissions survive rebuilds.
 if [ -z "$SIGN_ID" ]; then
@@ -95,6 +95,7 @@ make_app() {
   if [ "$CONFIG" = release ]; then strip -S "$app/Contents/MacOS/$name"; fi  # debug info names the folders on this Mac
   cp "$plist" "$app/Contents/Info.plist"
   if [ "$name" = "OpenSkyDiver" ]; then
+    /usr/libexec/PlistBuddy -c "Add :SourceCommit string $(git rev-parse HEAD)" "$app/Contents/Info.plist"
     version="${SKYDRIFT_RELEASE_VERSION:-$(git tag --points-at HEAD --sort=-version:refname |
       sed -nE 's/^v([0-9]+\.[0-9]+\.[0-9]+)$/\1/p' | head -n 1)}"
     if [ -n "$version" ]; then

@@ -40,6 +40,42 @@ public enum Updater {
             .appendingPathComponent("Skydrift/previous-version/OpenSkyDiver.previous")
     }
 
+    public static func prepareSource(replacing app: URL) async throws -> Staged? {
+        guard let root = BrainProcess.readInstall()?.root,
+              let commit = Bundle.main.object(forInfoDictionaryKey: "SourceCommit") as? String else {
+            throw Failure.tool("Rebuild from your OpenSkyDiver checkout with make app.")
+        }
+        let files = FileManager.default
+        let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: app, create: true)
+        let staged = folder.appendingPathComponent("OpenSkyDiver.app")
+        do {
+            try run("/bin/sh", ["-ec", #"""
+                export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH" GIT_TERMINAL_PROMPT=0
+                cd "$1"
+                changes=$(git status --porcelain)
+                if [ "$(git branch --show-current)" != main ] || [ -n "$changes" ]; then
+                    echo "Switch to main and save your local changes before updating." >&2
+                    exit 1
+                fi
+                git fetch --no-tags https://github.com/jakemoshel/openskydiver.git refs/heads/main
+                target=$(git rev-parse FETCH_HEAD)
+                git merge-base --is-ancestor HEAD "$target" || { echo "Local main has diverged. Update it manually." >&2; exit 1; }
+                git merge --ff-only "$target"
+                [ "$(git rev-parse HEAD)" != "$2" ] || exit 0
+                SKYDRIFT_BUILD_OUT="$3" make app
+                codesign --verify --deep --strict "$3/OpenSkyDiver.app"
+                """#, "update", root, commit, folder.path])
+            guard files.fileExists(atPath: staged.path) else {
+                try files.removeItem(at: folder)
+                return nil
+            }
+            return Staged(app: staged, folder: folder)
+        } catch {
+            try? files.removeItem(at: folder)
+            throw error
+        }
+    }
+
     public static func prepare(_ release: UpdateCheck.Release, replacing app: URL, identifier: String,
                                download: Download = Updater.fetch) async throws -> Staged {
         guard let source = release.download else { throw Failure.noDownload }

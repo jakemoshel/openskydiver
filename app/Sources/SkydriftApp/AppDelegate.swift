@@ -14,10 +14,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var hotkey: Hotkey?
     private var commandMonitors: [Any] = []
     private var commandDown: TimeInterval?
-    private var checkingForUpdates = false
-    private var installingUpdate = false
-    private var update: UpdateCheck.Release?
-    private var updateTimer: Timer?
     private let canSelfUpdate = Updater.canReplace(Bundle.main.bundleURL)
     private var installedVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "" }
 
@@ -70,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         watchStopGesture()
         if state.voiceOnDisk { state.prepareVoice() }
         updateIcon()
-        if canSelfUpdate { watchForUpdates() }
+        state.updateApp = { [weak self] in self?.updateApp() }
 
         if state.onboarded {
             state.connect()
@@ -146,11 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         state.permissions.refresh()
         if state.permissions.missing { permissions.badge = NSMenuItemBadge(string: "!") }
         menu.addItem(.separator())
-        if canSelfUpdate, let update {
-            menu.addItem(withTitle: "Install OpenSkyDiver \(update.version) and Relaunch", action: #selector(installUpdate), keyEquivalent: "")
-        } else {
-            menu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        }
+        menu.addItem(withTitle: state.updateTitle, action: #selector(updateApp), keyEquivalent: "")
         menu.addItem(withTitle: "Quit OpenSkyDiver", action: #selector(quit), keyEquivalent: "q")
         menu.items.forEach { $0.target = self }
         return menu
@@ -169,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             m.addItem(withTitle: "Settings…", action: #selector(openSettings), keyEquivalent: ",").target = self
             m.addItem(withTitle: "Model Logs…", action: #selector(openModelLogs), keyEquivalent: "").target = self
             m.addItem(.separator())
-            m.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+            m.addItem(withTitle: state.updateTitle, action: #selector(updateApp), keyEquivalent: "").target = self
             m.addItem(withTitle: "Quit OpenSkyDiver", action: #selector(quit), keyEquivalent: "q").target = self
         }
         add("Edit") { m in
@@ -188,80 +180,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
-        if item.action == #selector(installUpdate) {
-            if installingUpdate { item.title = "Installing Update…" }
-            return !installingUpdate
-        }
-        guard item.action == #selector(checkForUpdates) else { return true }
-        item.title = checkingForUpdates ? "Checking for Updates…" : "Check for Updates…"
-        return !checkingForUpdates && !installingUpdate
+        guard item.action == #selector(updateApp) else { return true }
+        item.title = state.updateTitle
+        return !state.updating
     }
 
-    /// Quietly, so the menu can offer a new release before anyone asks.
-    private func watchForUpdates() {
-        lookForUpdate()
-        updateTimer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.lookForUpdate() }
-        }
-    }
-
-    private func lookForUpdate() {
-        Task {
-            // A failed check keeps the last answer; nil means there is nothing newer.
-            do { update = try await UpdateCheck.available(for: installedVersion) } catch {}
-        }
-    }
-
-    @objc private func checkForUpdates() {
-        guard !checkingForUpdates, !installingUpdate else { return }
-        checkingForUpdates = true
-        let installed = installedVersion
-        Task {
-            defer { checkingForUpdates = false }
-            let alert = NSAlert()
-            let page: URL
-            var offersInstall = false
-            do {
-                if let release = try await UpdateCheck.available(for: installed) {
-                    update = release
-                    offersInstall = canSelfUpdate
-                    alert.messageText = "OpenSkyDiver \(release.tag_name) is available"
-                    alert.informativeText = canSelfUpdate
-                        ? "You’re running \(installed). Installing replaces this app and reopens it. macOS may ask you to grant permissions again."
-                        : "You’re running \(installed), built from source. Update it from its folder: switch to the new tag and run make app."
-                    page = release.page
-                } else {
-                    update = nil
-                    alert.messageText = "You’re up to date"
-                    alert.informativeText = "OpenSkyDiver \(installed) is the newest version available to you."
-                    page = UpdateCheck.releasesPage
-                }
-            } catch {
-                alert.messageText = "Couldn’t check for updates"
-                alert.informativeText = "Try again later or check the public release list on GitHub."
-                page = UpdateCheck.releasesPage
-            }
-            if offersInstall { alert.addButton(withTitle: "Install and Relaunch") }
-            alert.addButton(withTitle: offersInstall ? "Later" : "OK")
-            alert.addButton(withTitle: "View Releases")
-            NSApp.activate(ignoringOtherApps: true)
-            let answer = alert.runModal()
-            if offersInstall, answer == .alertFirstButtonReturn {
-                installUpdate()
-            } else if answer == (offersInstall ? .alertThirdButtonReturn : .alertSecondButtonReturn) {
-                NSWorkspace.shared.open(page)
-            }
-        }
-    }
-
-    @objc private func installUpdate() {
-        guard !installingUpdate, let release = update else { return }
-        installingUpdate = true
+    @objc private func updateApp() {
+        guard !state.updating else { return }
+        state.updating = true
         let app = Bundle.main.bundleURL
         Task {
-            defer { installingUpdate = false }
+            defer { state.updating = false }
             do {
-                let staged = try await Updater.prepare(release, replacing: app, identifier: Bundle.main.bundleIdentifier ?? "")
+                let staged: Updater.Staged?
+                if canSelfUpdate {
+                    if let release = try await UpdateCheck.available(for: installedVersion) {
+                        staged = try await Updater.prepare(release, replacing: app, identifier: Bundle.main.bundleIdentifier ?? "")
+                    } else {
+                        staged = nil
+                    }
+                } else {
+                    staged = try await Updater.prepareSource(replacing: app)
+                }
+                guard let staged else {
+                    let alert = NSAlert()
+                    alert.messageText = "You’re up to date"
+                    NSApp.activate(ignoringOtherApps: true)
+                    alert.runModal()
+                    return
+                }
                 if state.canStop {
                     let alert = NSAlert()
                     alert.messageText = "Install the update now?"
@@ -279,11 +226,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 AppLog.shared.write("update failed: \(error.localizedDescription)")
                 let alert = NSAlert()
                 alert.messageText = "Couldn’t install the update"
-                alert.informativeText = "\(error.localizedDescription) You can install it from the disk image instead."
+                alert.informativeText = error.localizedDescription
                 alert.addButton(withTitle: "OK")
                 alert.addButton(withTitle: "View Releases")
                 NSApp.activate(ignoringOtherApps: true)
-                if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(release.page) }
+                if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(UpdateCheck.releasesPage) }
             }
         }
     }

@@ -35,10 +35,15 @@ struct SettingsView: View {
             .padding(.vertical, Sky.Space.m)
             Hairline()
             VStack(alignment: .leading, spacing: 0) {
-                Text(state.settingsPane == .logs ? "Task activity" : state.settingsPane.rawValue)
-                    .font(.system(size: 23, weight: .semibold))
-                    .foregroundStyle(Sky.ink).accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, Sky.Space.xl).padding(.top, Sky.Space.l)
+                HStack {
+                    Text(state.settingsPane == .logs ? "Task activity" : state.settingsPane.rawValue)
+                        .font(.system(size: 23, weight: .semibold))
+                        .foregroundStyle(Sky.ink).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button(state.updateTitle) { state.updateApp() }
+                        .disabled(state.updating)
+                }
+                .padding(.horizontal, Sky.Space.xl).padding(.top, Sky.Space.l)
                 ScrollView {
                     VStack(spacing: Sky.Space.m) {
                         switch state.settingsPane {
