@@ -98,6 +98,19 @@ def is_question(text: str) -> bool:
     return (text or "").rstrip(" \t\r\n\"'”’").endswith("?")
 
 
+def _missing_reply(cmd: Command) -> bool:
+    """The permissive line parser accepts unfinished quotes as literal text."""
+    if not cmd.args["text"].strip():
+        return True
+    raw = re.sub(r"^\w+\s*:?\s*", "", cmd.raw, count=1)
+    if not raw.startswith(('"', "'")):
+        return False
+    if len(raw) < 2 or raw[-1] != raw[0]:
+        return True
+    body = raw[1:-1]
+    return (len(body) - len(body.rstrip("\\"))) % 2 == 1
+
+
 def _mono_to_session(clock: SessionClock, mono: float | None) -> float | None:
     return None if mono is None else clock.from_mono(mono)
 
@@ -761,6 +774,14 @@ class Brain:
                     break
                 if terminal and not (p.verb == "say" and is_question(p.args["text"])):
                     continue
+                if self.cfg.cloud_completion_review and p.verb in {"say", "done"} and _missing_reply(p):
+                    if p.verb == "say":
+                        continue
+                    if not n_cmds and not self.confirmed:
+                        # An empty or truncated done cannot stand alone. Keep
+                        # its terminal boundary so no trailing action can run.
+                        terminal = True
+                        continue
                 if p.verb == "wait":
                     pass
                 elif p.verb == "press":
@@ -1043,6 +1064,7 @@ class Brain:
             await self.ground_target(task, first)
         result = RunResult("max_turns")
         turn = 0
+        empty_turns = 0
         while turn < self.turn_limit:
             if self.killswitch.stopped:
                 result.status = "stopped"
@@ -1146,6 +1168,16 @@ class Brain:
                     break
                 result.status, result.summary = "done", summary
                 break
+            # Give malformed output one correction turn with parser feedback.
+            # The extended observation budget is for actions, not empty streams.
+            if not n and not stopped and not self.interrupted.is_set():
+                empty_turns += 1
+                if empty_turns >= 2 or turn == self.turn_limit:
+                    result.status = "error"
+                    result.error = "The planner returned no usable command or answer. Please try again."
+                    break
+            else:
+                empty_turns = 0
             if self._observe_after is not None:
                 after, previous = self._observe_after
                 self._observe_after = None

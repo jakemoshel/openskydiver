@@ -6,6 +6,55 @@ import Testing
 
 /// What the session tells the UI and the brain, the ChatGPT allowance, and the list of brains.
 @MainActor @Suite struct ClientUITests {
+    @Test func previousReviewsCannotEndTheCurrentTaskOrDismissConfirmation() throws {
+        let session = ClientSession(config: SessionConfig(), overlay: OverlayController())
+        let model = try #require(session.overlay?.model)
+        var history = 0
+        session.events.task = { _ in history += 1 }
+        func task(_ id: String, _ state: String) throws {
+            session.handle(Envelope(type: EventType.taskUpdated, ts: 0,
+                                    data: try JSONValue.from(TaskUpdated(taskID: id, state: state, title: "Example"))))
+        }
+        try task("1", "active")
+        try task("1", "done")
+        try task("2", "active")
+        session.handle(Envelope(type: EventType.labelUpdated, ts: 0, data: ["label": "Thinking"]))
+        try task("1", "done")
+        #expect(model.state == .thinking)
+        model.requestConfirm(id: "confirm", summary: "Send?", countdown: 30)
+        for _ in 0..<100 { try task("1", "done") }
+        #expect(model.confirm?.id == "confirm" && history == 104)
+        model.answerConfirm(true)
+        try task("2", "done")
+        #expect(model.state == .done)
+    }
+
+    @Test func replyGetsAReadingIntervalAndSurvivesIgnoredSpeech() throws {
+        let session = ClientSession(config: SessionConfig(), overlay: OverlayController())
+        let model = try #require(session.overlay?.model)
+        model.micOn = true
+        session.handle(Envelope(type: EventType.labelUpdated, ts: 0, data: ["label": "Thinking"]))
+        session.handle(Envelope(type: EventType.say, ts: 0, data: ["text": "The meeting is tomorrow."]))
+        let start = try #require(model.bubble?.start)
+        model.advance(pointer: .zero, now: start + 30)
+        session.handle(Envelope(type: EventType.labelUpdated, ts: 0, data: ["label": "Listening"]))
+        for _ in 0..<100 {
+            model.speechStarted(deliberate: false)
+            model.partialTranscript("Listening")
+            model.transcript("Want to grab coffee?", deliberate: false)
+        }
+        #expect(model.pill == .reply("The meeting is tomorrow."))
+        session.handle(Envelope(type: EventType.taskUpdated, ts: 0,
+                                data: try JSONValue.from(TaskUpdated(taskID: "3", state: "active", title: "Next"))))
+        #expect(model.bubble == nil)
+        model.showError("No screen")
+        model.speechStarted(deliberate: false)
+        model.transcript("See you later.", deliberate: false)
+        #expect(model.pill == .stopped("No screen"))
+        model.speechStarted(deliberate: true)
+        #expect(model.notice == nil)
+    }
+
     // MARK: Takeover
 
     @Test func onlyInputOutsideOurControlsIsATakeover() {

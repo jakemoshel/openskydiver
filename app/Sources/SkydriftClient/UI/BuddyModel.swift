@@ -208,6 +208,11 @@ public final class BuddyModel: ObservableObject {
 
     public func set(state s: BuddyState, text: String? = nil) {
         if s == .listening || s == .idle, state == .working || state == .thinking || state == .done, heard != nil { heard = nil }
+        // While thinking or acting, the pill displays the task, not the reply.
+        // Start the reading interval once that reply can actually be seen.
+        if (state == .thinking || state == .working), s != .thinking, s != .working, bubble != nil {
+            bubble?.start = Self.now
+        }
         if state != s { state = s }
         let nextLabel = text ?? s.word
         if labelText != nextLabel { labelText = nextLabel }
@@ -224,6 +229,7 @@ public final class BuddyModel: ObservableObject {
         let words = simulated ? "Dry run: " + doing : doing
         if heard != nil { heard = nil }
         if notice != nil { notice = nil }
+        if state != .working && state != .thinking && bubble != nil { bubble = nil }
         if acting != words { acting = words }
         if state != .working { set(state: .working, text: words) }
     }
@@ -288,22 +294,27 @@ public final class BuddyModel: ObservableObject {
         onWake?()
     }
 
-    /// The user's own words, transcribed or typed.
-    public func transcript(_ text: String) {
-        guard !text.isEmpty else { return }
+    func acceptedRequest() {
         if notice != nil { notice = nil }
-        if hearing != nil { hearing = nil }
         if bubble != nil { bubble = nil }
+    }
+
+    /// An ordinary hands-free transcript is still waiting for the speech gate.
+    /// Background conversation must not dismiss a result or replace a live task.
+    public func transcript(_ text: String, deliberate: Bool = true) {
+        guard !text.isEmpty else { return }
+        clearHearing()
+        if deliberate { acceptedRequest() }
+        else if bubble != nil || notice != nil || state == .working || state == .thinking { return }
         heard = Heard(text: text, until: Self.now + Self.heardFor)
         onWake?()
     }
 
-    /// The user began to speak: the last request is history.
-    public func speechStarted() {
-        if hearing != nil { hearing = nil }
+    public func speechStarted(deliberate: Bool = true) {
+        clearHearing()
+        guard deliberate else { return }
         if heard != nil { heard = nil }
-        if notice != nil { notice = nil }
-        if bubble != nil { bubble = nil }
+        acceptedRequest()
     }
 
     /// What the user said so far. Only the pill and the command bar show it.
@@ -459,7 +470,7 @@ public final class BuddyModel: ObservableObject {
         if let h = heard, t > h.until, state != .thinking { heard = nil }
         if let c = confirm, c.remaining(at: t) <= 0 { answerConfirm(false) }  // time-out means no
         let fade = Sky.Motion.fade(reduced: Sky.Motion.reduced)
-        if let b = bubble, b.expired(at: t) { withAnimation(fade) { bubble = nil } }
+        if let b = bubble, state != .working, state != .thinking, b.expired(at: t) { withAnimation(fade) { bubble = nil } }
         if marks.contains(where: { $0.until < t }) { withAnimation(fade) { marks.removeAll { $0.until < t } } }
         if ink.contains(where: { $0.until < t }) { withAnimation(fade) { ink.removeAll { $0.until < t } } }
     }

@@ -544,3 +544,49 @@ def test_visual_guidance_blocks_planner_actions(monkeypatch):
         monkeypatch.setattr(brain.executor, "execute", execute)
         asyncio.run(brain.run(task))
         assert actions == ["circle", "done"], task
+
+
+def test_desktop_empty_plans_have_one_retry_and_never_claim_success():
+    async def run():
+        for output in ("", "   \n", "Invalid prose.", "click 99999 1\n", 'say "  "\n',
+                       "done\n", 'done ""\nclick 20 20\n', "observe_after_action\n",
+                       'done "unterminated', 'say "unfinished', r'done "escaped\"'):
+            for chunk in (1, 5, 128):
+                brain, provider, backend, _ = make(output, cloud_completion_review=True, dry_run=False)
+                provider.chunk = chunk
+                result = await brain.run("Summarize the page")
+                assert result.status == "error", (output, chunk, result)
+                assert "no usable command or answer" in result.error
+                assert len(provider.calls) == result.turns == 2
+                assert not result.commands and not backend.posted
+                assert "no valid command lines" in provider.calls[1]["messages"][1].content
+
+    asyncio.run(run())
+
+
+def test_empty_plan_retry_budget_resets_on_progress():
+    brain, provider, _, _ = make(["", 'note "Found a result"\n', "bad output", 'done "A result"\n'],
+                                  cloud_completion_review=True, max_turns=4)
+    result = asyncio.run(brain.run("Find a result"))
+    assert result.status == "done" and result.summary == "A result"
+    assert len(provider.calls) == 4
+    assert brain.tasks.notes() == ["Found a result"]
+
+
+def test_empty_plan_last_turn_is_an_explicit_error():
+    brain, provider, _, _ = make("", cloud_completion_review=True, max_turns=1)
+    result = asyncio.run(brain.run("Read this page"))
+    assert result.status == "error" and "no usable command" in result.error
+    assert len(provider.calls) == 1
+
+
+def test_completion_after_an_action_or_reply_never_retries_that_action():
+    async def run():
+        for script in (['say "The price is $5."\ndone\n'], ['click 10 10\n', 'done ""\n'],
+                       ['say "The price is $5."\ndone "The price is $5."\n']):
+            brain, provider, _, _ = make(script, cloud_completion_review=True)
+            result = await brain.run("Check the price")
+            assert result.status == "done" and result.commands == 2
+            assert result.turns == len(provider.calls) == len(script)
+
+    asyncio.run(run())

@@ -94,6 +94,9 @@ public final class ClientSession {
     private var frameSeq: UInt32 = 0
     /// The label the brain set last: whether a task runs.
     private var label: String?
+    // A delayed completion review republishes a prior task as done. Only the
+    // matching active -> done transition may change the current overlay.
+    private var activeTaskID: String?
     /// The app of words said while a task ran, until the brain judged them.
     var nextApp: (app: BoundApp, until: Double)?
     /// The brain answers well within this; a later "Paused" has another cause.
@@ -825,8 +828,16 @@ public final class ClientSession {
             }
         case EventType.taskUpdated:
             if let t = try? env.payload(TaskUpdated.self) {
-                if !stopped, stopBarrier.pendingID == nil, t.state == "done", overlay?.model.state != .error {
-                    overlay?.model.set(state: .done)
+                if !stopped, stopBarrier.pendingID == nil {
+                    if t.state == "active", activeTaskID != t.task_id {
+                        activeTaskID = t.task_id
+                        overlay?.model.acceptedRequest()
+                    } else if activeTaskID == t.task_id, t.state != "active" {
+                        activeTaskID = nil
+                        if t.state == "done", overlay?.model.state != .error {
+                            overlay?.model.set(state: .done)
+                        }
+                    }
                 }
                 events.task(t)
             }
@@ -1108,6 +1119,7 @@ public final class ClientSession {
         queuedAfterStopID = nil
         if supportsStopBarrier && connection.isOpen { stopBarrier.begin() }
         stopped = true
+        activeTaskID = nil
         label = nil
         voiceInterruptedRun = false
         voicePreviewDispatched = false
