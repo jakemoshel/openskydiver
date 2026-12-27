@@ -474,9 +474,7 @@ class LiveAgent:
                 status = out[-1] if out else "no result"
                 done.append(status)
                 self.last_act_t = self.s.clock.now()
-                if ACT_OK_RE.search(status):
-                    continue
-                if "denied" in status or "error" in status or "skipped" in status or "busy" in status:
+                if not ACT_OK_RE.search(status):
                     return {"ok": False, "done": done, "error": status}
         return {"ok": True, "done": done}
 

@@ -340,3 +340,25 @@ def test_live_keeps_target_like_text_literal_outside_coordinates():
             await s.live_stop()
 
     asyncio.run(run())
+
+
+def test_live_stops_the_batch_without_an_acknowledged_first_action():
+    async def run(outcome):
+        s, _ = local_session()
+        sent = []
+
+        async def live_act(lines):
+            sent.extend(lines)
+            return outcome
+
+        s.live_act = live_act
+        await s.live_start()
+        try:
+            result = await s.live.tool_act(['type "draft"', "press enter"])
+            assert not result["ok"]
+            assert sent == ['type "draft"']
+        finally:
+            await s.live_stop()
+
+    for outcome in (["cancelled"], []):
+        asyncio.run(run(outcome))

@@ -59,3 +59,7 @@ OpenAI Realtime reports a missing close frame as 1006 and emits the closed event
 ## 2026-12-26 · Literal text in Live commands
 
 Live resolves screen references only in the coordinate argument. Typed mentions and label text stay intact. The regression reproduced a mention turning into pixel coordinates. All 17 focused tests passed.
+
+## 2026-12-26 · Live command cancellation
+
+Live requires a successful result before sending the next command. A cancelled or missing typing result now prevents a following Enter. All 97 Live, stop barrier and review tests passed.
