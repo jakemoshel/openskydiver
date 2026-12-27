@@ -11,10 +11,10 @@ extension AppState {
         let mine = connection
         status = .connecting
         guard autoStartBrain, BrainLaunch.localEndpoint(brainURL) != nil else {
-            lostConnection("Use the app-managed brain for private local setup.")
+            lostConnection("Open Settings → Models and choose Restore connection.")
             return
         }
-        brainNote = brain.running ? nil : "Starting the brain"
+        brainNote = brain.running ? nil : "Connecting to OpenSkyDiver…"
         brain.ensure(brainURL: brainURL, providerSpec: providerSpec, keys: brainEnvironment()) { [weak self] outcome in
             guard let self, self.connection == mine else { return }
             switch outcome {
@@ -23,7 +23,7 @@ extension AppState {
                 self.openSession()
             case .alreadyRunning:
                 self.reusedExistingBrain = true
-                self.lostConnection("A separate brain is listening at this address. Choose the app-managed brain.")
+                self.lostConnection("Another app is using this connection. Open Settings → Models and choose Restore connection.")
             case .failed(let why): self.lostConnection(why)
             }
         }
@@ -40,7 +40,7 @@ extension AppState {
         closeSession()
         let mine = connection
         status = .connecting
-        brainNote = "Starting the brain"
+        brainNote = "Connecting to OpenSkyDiver…"
         nonisolated(unsafe) let brain = brain  // `stop` is safe from any thread
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             brain.stop()
@@ -60,7 +60,6 @@ extension AppState {
         }
         session = nil
         reusedExistingBrain = false
-        modelConfiguration = nil
         plannerStatus = nil
         pendingText = []
         signingIn = false  // the answer would come to the closed session
@@ -153,7 +152,6 @@ extension AppState {
     }
 
     private func connected(_ payload: SessionCreated) {
-        modelConfiguration = payload.modelConfiguration
         status = .connected
         plannerStatus = payload.planner_status
         checkCloudPlannerOnConnect()
@@ -185,7 +183,7 @@ extension AppState {
 
     /// Sent once the session is up (the brain may take a few seconds to start).
     func send(later text: String) {
-        overlay.model.showError("Try again when the brain is connected.")
+        overlay.model.showError("Try again when OpenSkyDiver is connected.")
         if status != .connecting { connect() }
     }
 
@@ -208,7 +206,7 @@ extension AppState {
 
     func signIn() {
         guard status == .connected else {
-            signInError = "The brain is not running yet. Try again in a moment."
+            signInError = "OpenSkyDiver is still connecting. Try again in a moment."
             if status != .connecting { connect() }
             return
         }

@@ -105,7 +105,6 @@ final class AppState: ObservableObject {
 
     @Published var status: ConnectionStatus = .off
     /// Configuration reported by the current connection, never a health check.
-    @Published var modelConfiguration: ModelRoutingConfiguration?
     @Published var reusedExistingBrain = false
     /// One line about the brain: that it starts, or what went wrong, in plain words.
     @Published var brainNote: String?
@@ -280,7 +279,7 @@ final class AppState: ObservableObject {
     var plannerReady: Bool { status == .connected && hasPlannerConsent && plannerStatus == "ready" }
 
     var plannerStatusText: String {
-        if !modelPreferenceScope.appliesNow { return "An app-managed brain is required." }
+        if !modelPreferenceScope.appliesNow { return "Restore the connection in Settings → Models." }
         if selectedPlanner == nil { return "Choose a cloud planner." }
         if !hasPlannerConsent { return "Connect \(brainChoice.name)." }
         if let missingKey { return missingKey }

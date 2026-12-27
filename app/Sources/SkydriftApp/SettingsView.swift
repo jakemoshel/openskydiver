@@ -215,12 +215,6 @@ private struct DrawingColorControl: View {
 private struct VoicePane: View {
     @ObservedObject var state: AppState
 
-    private var speech: SpeechModelReadiness {
-        SpeechModelReadiness(version: state.voice.version, state: state.voice.modelState, filesFound: state.voiceOnDisk)
-    }
-
-    private var canDownloadSpeech: Bool { state.voice.modelState == .idle && !state.voiceOnDisk }
-
     var body: some View {
         Card {
             SettingRow(title: "Activation", note: state.activation == .handsFree ? "Tap once to talk, again to turn it off."
@@ -231,12 +225,14 @@ private struct VoicePane: View {
             SettingRow(title: "Show Voice tab when idle", note: "Keep Start on screen when the microphone is off.") {
                 Toggle("Show Voice tab when idle", isOn: $state.showIdleVoiceTab)
                     .toggleStyle(.switch).controlSize(.small).labelsHidden()
+                    .help("When hidden, start listening from the menu bar or with your shortcut.")
             }
             Hairline()
             if state.activation == .handsFree && !state.liveVideo {
                 SettingRow(title: "Require wake phrase", note: "In busy rooms, start each request with “Hey OpenSkyDiver”.") {
                     Toggle("Require wake phrase", isOn: $state.requireWakePhrase)
                         .toggleStyle(.switch).controlSize(.small).labelsHidden()
+                        .help("Hold to Talk still works without the wake phrase.")
                 }
                 Hairline()
             }
@@ -279,6 +275,7 @@ private struct VoicePane: View {
             .frame(height: 92)
             .background { RoundedRectangle(cornerRadius: Sky.Radius.control, style: .continuous).fill(Sky.composer) }
             .accessibilityLabel("Custom words")
+            .help("Put the misheard words first, followed by the spelling you want. Example: fig ma = Figma.")
         }
     }
 }
@@ -287,40 +284,32 @@ private struct ModelsPane: View {
     @ObservedObject var state: AppState
     @State private var install: BrainLaunch.Install?
 
-
-    private var brainScopeNote: String? {
-        switch state.modelPreferenceScope {
-        case .managed: return nil
-        case .existingLocal: return "The running brain uses its own model settings. These choices apply when OpenSkyDiver starts the brain."
-        case .manualLocal: return "Automatic brain startup is off."
-        case .remote: return "The brain address points outside this Mac."
-        }
-    }
-
     var body: some View {
-        if let brainScopeNote {
-            Text(brainScopeNote).font(Sky.small).foregroundStyle(Sky.ink2)
+        if !state.modelPreferenceScope.appliesNow {
+            Card {
+                SettingRow(title: "Connection unavailable", note: "Use the built-in service to apply your model settings.") {
+                    Button("Restore connection") {
+                        state.brainURL = Skydrift.defaultBrainURL
+                        state.autoStartBrain = true
+                        state.restartBrain()
+                    }
+                    .help("Reset the service address and start it automatically on this Mac.")
+                }
+            }
         }
         Card { PlannerSetup(state: state, canDisconnect: true) }
         Card {
-            SettingRow(title: "Engine", note: "Checks whether a spoken request is ready using the local timing server on port 8001.") {
-                Toggle("Engine", isOn: $state.engineEnabled)
+            SettingRow(title: "Speech timing", note: "Check for complete requests while you hold the talk key.") {
+                Toggle("Speech timing", isOn: $state.engineEnabled)
                     .toggleStyle(.switch).controlSize(.small).labelsHidden()
                     .disabled(!state.modelPreferenceScope.appliesNow)
+                    .help("Helps prepare supported actions before you release the key. Exact shortcuts still work when this is off.")
             }
             Hairline()
-            SettingRow(title: "Parakeet v3 (8-bit)", note: "Turns your speech into text on this Mac. Turn it off to disable local voice input.") {
-                Toggle("Parakeet v3 (8-bit)", isOn: $state.localVoiceEnabled)
+            SettingRow(title: "On-device speech recognition", note: "Turn speech into text on this Mac.") {
+                Toggle("On-device speech recognition", isOn: $state.localVoiceEnabled)
                     .toggleStyle(.switch).controlSize(.small).labelsHidden()
-            }
-            Hairline()
-            SettingRow(title: "Local speech", note: speech.model) {
-                HStack(spacing: Sky.Space.s) {
-                    if case .downloading = state.voice.modelState {
-                        ProgressView().controlSize(.small).accessibilityHidden(true)
-                    }
-                    Text(speech.status).foregroundStyle(Sky.ink2)
-                }
+                    .help("Turning this off stops listening. You can still type requests.")
             }
         }
         if state.brainID != "gemini" {
@@ -330,7 +319,7 @@ private struct ModelsPane: View {
             }
         }
         Card {
-            SettingRow(title: "Use it from your own agent", note: "Copy a command, paste it in Terminal, then ask that agent to use OpenSkyDiver. It runs on the plan you already have.") {
+            SettingRow(title: "Connect a coding agent", note: "Choose an agent to copy its setup command, then run it in Terminal.") {
                 HStack(spacing: Sky.Space.s) {
                     ForEach(BrainLaunch.Agent.allCases, id: \.self) { agent in
                         let command = BrainLaunch.mcpCommand(for: agent, install: install)
@@ -340,11 +329,6 @@ private struct ModelsPane: View {
             }
         }
     }
-
-    private var speech: SpeechModelReadiness {
-        SpeechModelReadiness(version: state.voice.version, state: state.voice.modelState, filesFound: state.voiceOnDisk)
-    }
-
 }
 
 private struct OverlayPane: View {
@@ -478,7 +462,6 @@ private struct DecisionModelDownload: View {
 
 private struct SystemPane: View {
     @ObservedObject var state: AppState
-    @State private var brainURL = ""
 
     var body: some View {
         Card {
@@ -492,110 +475,7 @@ private struct SystemPane: View {
             }
         }
         Card {
-            SettingRow(title: "Brain address") {
-                TextField("Brain address", text: $brainURL, prompt: Text(Skydrift.defaultBrainURL)).onSubmit {
-                    let url = brainURL.trimmingCharacters(in: .whitespacesAndNewlines)
-                    state.brainURL = url.isEmpty ? Skydrift.defaultBrainURL : url
-                    brainURL = state.brainURL
-                    state.restartBrain()
-                }
-                .skyField()
-                .frame(width: 240)
-            }
-            Hairline()
-            SettingRow(title: "Start the brain with OpenSkyDiver") {
-                Toggle("Start the brain with OpenSkyDiver", isOn: $state.autoStartBrain)
-                    .toggleStyle(.switch).controlSize(.small).labelsHidden()
-            }
-            if let note = state.brainNote { Text(note).font(Sky.small).foregroundStyle(Sky.ink2) }
-        }
-        .onAppear { brainURL = state.brainURL }
-        VoiceFastPathsCard(state: state)
-        Card {
             SettingRow(title: "Version") { Text(Skydrift.version).font(Sky.data).foregroundStyle(Sky.ink2).textSelection(.enabled) }
-        }
-    }
-}
-
-private struct VoiceFastPathsCard: View {
-    @ObservedObject var state: AppState
-
-    private var speech: SpeechModelReadiness {
-        SpeechModelReadiness(version: state.voice.version, state: state.voice.modelState, filesFound: state.voiceOnDisk)
-    }
-
-    private var connected: Bool { state.status == .connected }
-
-    private func shortcutRow(_ title: String, trigger: VoiceShortcutEligibility.Trigger, supported: Bool) -> some View {
-        let config = state.session?.config
-        let eligibility = VoiceShortcutEligibility(
-            trigger: trigger, liveVideo: state.liveVideo, handsFree: state.activation == .handsFree,
-            microphoneAllowed: state.permissions.granted.contains(.microphone),
-            screenAllowed: state.permissions.granted.contains(.screen),
-            connected: connected, negotiated: connected && supported,
-            drive: config?.mode == .drive && config?.driveConsent == true && config?.targetApp == nil,
-            modelLoaded: state.voice.modelState == .ready,
-            listening: state.voice.state == .listening || state.voice.state == .hearing
-        )
-        let support = connected ? (supported ? "Supported by the connected brain" : "The connected brain did not advertise support")
-            : "Brain support not checked"
-        return SettingRow(title: title, note: support) {
-            Text(eligibility.rawValue).foregroundStyle(Sky.ink2)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
-    private func modelRow(_ title: String, note: String, status: ModelRoutingConfiguration.Status) -> some View {
-        SettingRow(title: title, note: note) {
-            Text(Self.modelStatus(status))
-                .foregroundStyle(Sky.ink2)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
-    private static func modelStatus(_ status: ModelRoutingConfiguration.Status) -> String {
-        switch status {
-        case .loopback: return "Loopback configured"
-        case .nonLoopback: return "Network endpoint configured"
-        case .notConfigured: return "Not configured"
-        case .nonLoopbackUnsupported: return "Requires a loopback endpoint"
-        case .imagesDisabled: return "Image input not enabled"
-        case .unsupported: return "Unsupported configuration"
-        case .builtIn: return "Built-in rules"
-        case .scripted: return "Scripted"
-        case .unknown: return "Not reported"
-        }
-    }
-
-    var body: some View {
-        Card {
-            Text("Voice fast paths").font(Sky.strong).foregroundStyle(Sky.ink)
-                .accessibilityAddTraits(.isHeader)
-            SettingRow(title: "Local speech", note: speech.model) {
-                Text(speech.status).foregroundStyle(Sky.ink2)
-            }
-            Hairline()
-            shortcutRow("Wake shortcuts", trigger: .wakePhrase, supported: state.session?.supportsWakeShortcutPreview == true)
-            Hairline()
-            shortcutRow("Hold to Talk shortcuts", trigger: .holdToTalk, supported: state.session?.supportsHeldShortcutPreview == true)
-            Hairline()
-            if connected, let models = state.modelConfiguration {
-                modelRow("OpenDive speech timing", note: "Optional readiness check for Hold to Talk.", status: models.timing)
-                Hairline()
-                modelRow("Vision decision", note: "Optional screenshot questions for a loopback server.", status: models.vision)
-                Hairline()
-                modelRow("Text decisions", note: "Small routing and risk questions.", status: models.textDecider)
-                Hairline()
-                modelRow("Cloud planner", note: "Configured cloud planning provider.", status: models.planner)
-                Hairline()
-                Text("Configuration only. Loopback means on the brain’s host, not proof of offline inference. See Model Logs for actual calls. Exact shortcuts can run without a planner.")
-                    .font(Sky.small).foregroundStyle(Sky.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                RowLabel(title: "Model configuration",
-                         note: connected ? "The connected brain didn’t report configuration details. See Model Logs for actual calls."
-                                         : "Connect to a brain to see its configuration.")
-            }
         }
     }
 }

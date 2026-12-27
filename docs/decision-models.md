@@ -203,7 +203,7 @@ If you used the previous speech engine, run `scripts/setup-local-ai.sh --voice-o
 
 The installer downloads [the pinned MLX conversion](https://huggingface.co/mlx-community/parakeet-tdt-0.6b-v3/tree/ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15) of [NVIDIA Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). It converts eligible matrices to 8-bit affine weights on your Mac. Other tensors retain their original precision. Allow space for the cached source (2.51 GB), the converted model (944 MB) and Python dependencies. The app loads the converted checkpoint from Application Support. The disk image does not include the weights.
 
-**Settings → Models** controls local speech and Engine readiness. Engine returns a readiness decision for supported speech previews. A missing timing server leaves those requests to the final transcript. An exact app-switch shortcut uses the installed app name and stable speech directly.
+**Settings → Models** includes **On-device speech recognition** and **Speech timing**. The timing service returns a readiness decision for supported speech previews. A missing timing server leaves those requests to the final transcript. An exact app-switch shortcut uses the installed app name and stable speech directly.
 
 With Hold to Talk, say “go to my Notes” or “open Google Chrome.” The app can switch before you release the key after it recognizes the same complete command twice and finds one exact installed app. Unresolved or ambiguous names use the normal final transcript path.
 

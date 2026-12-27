@@ -262,7 +262,7 @@ struct ChatGPTSetup: View {
                 Warning(why)
                 Button("Try again") { state.connect() }
             } else {
-                Text(state.status == .connected ? "Checking your ChatGPT sign-in" : "Starting the brain").font(Sky.small).foregroundStyle(Sky.ink2)
+                Text(state.status == .connected ? "Checking your ChatGPT sign-in" : "Connecting to OpenSkyDiver…").font(Sky.small).foregroundStyle(Sky.ink2)
             }
         }
     }
