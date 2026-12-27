@@ -130,7 +130,13 @@ async def wait_for_launch_view(session, timeout=0.55):
         return
     start = session.clock.now()
     try:
-        await _wait_for_launch_context(session, context, timeout)
+        # Foreground and capture events can arrive in either order. An older
+        # matching frame may already have been superseded on another display.
+        await session.ring.wait_for(
+            lambda frame: pending_launch(session) is not context
+            or (frame.seq == session.ring.seq and launch_view_ready(session, context, frame)),
+            timeout,
+        )
     except asyncio.CancelledError:
         session.log("launch_view_wait", outcome="cancelled", ms=(session.clock.now() - start) * 1000)
         raise
@@ -141,28 +147,6 @@ async def wait_for_launch_view(session, timeout=0.55):
     else:
         outcome = "timeout"
     session.log("launch_view_wait", outcome=outcome, ms=(session.clock.now() - start) * 1000)
-
-
-async def _wait_for_launch_context(session, context, timeout):
-    if visible_activation(context) is not None:
-        # A frame or a foreground-state event wakes the matcher. Only test
-        # the newest frame; an older matching display could now be stale.
-        await session.ring.wait_for(
-            lambda frame: pending_launch(session) is not context
-            or (frame.seq == session.ring.seq and launch_view_ready(session, context, frame)),
-            timeout,
-        )
-        return
-
-    loop = asyncio.get_running_loop()
-    deadline = loop.time() + timeout
-    # Client state is periodic and suppressed while busy. Check both it and
-    # the captured frame; a picture change alone may be the old app moving.
-    while pending_launch(session) is context and not launch_view_ready(session, context, session.ring.newest()):
-        remaining = deadline - loop.time()
-        if remaining <= 0:
-            return
-        await asyncio.sleep(min(0.05, remaining))
 
 
 def error_code(error: str) -> str:
@@ -890,13 +874,16 @@ class SessionBrain(Brain):
         hints = super()._turn_hints(turn, frame)
         # A new page comes whole. Later turns keep its start, so that several pages can be compared.
         page, self.executor.page_text = self.executor.page_text, ""
+        if page:
+            excerpt = json.dumps(page[:OLD_PAGE_CHARS], ensure_ascii=False)
+            self._pages = tuple(previous for previous in self._pages if previous != excerpt)
         old = " ".join(self._pages)  # quoted, so that no line of a page can pose as one of ours
         parts = ([OLD_PAGES_HINT + old] if old else []) + ([PAGE_HINT + json.dumps(page, ensure_ascii=False)] if page else [])
         self._page_hint = "\n".join(parts)
         if self._page_hint:
             hints.append(self._page_hint)
         if page:
-            self._pages = (*self._pages, json.dumps(page[:OLD_PAGE_CHARS], ensure_ascii=False))[-OLD_PAGES:]
+            self._pages = (*self._pages, excerpt)[-OLD_PAGES:]
         if turn == 1:
             if self.gate.request and about_this_page(self.gate.request) and shows_canvas(self.executor.s.last_ax_elements):
                 hints.append(CANVAS_HINT)

@@ -1,5 +1,11 @@
 # Build log
 
+## 2026-12-27 · Launch events and repeated page reads
+
+Unconfirmed launches now wake on foreground and frame events. In 100 simulated handoffs with the right app already in front and a changed frame arriving immediately after the wait began, median/p95 frame-to-resume time fell from 51.15/51.26 ms to 0.033/0.049 ms. This measures polling overhead only.
+
+The planner keeps the newest copy of each distinct 6,000-character page excerpt. It still gets the current full page. On the sixth identical synthetic page read, the page hint shrank from 36,147 to 6,063 characters (7,359 to 1,235 tokens using cl100k_base as a proxy). The 202 focused tests passed.
+
 ## 2026-12-27 · Reuse complete MLX readings on release
 
 Hold to Talk and manual commit can reuse a successful Parakeet reading from the same utterance when it covers every sample. A control tail, failed reading or extra audio still requires final recognition. The offline dictation benchmark now uses an explicit command.

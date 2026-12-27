@@ -329,25 +329,19 @@ def test_late_launch_does_not_click_another_display_when_ax_can_verify_windows(m
     run(go())
 
 
-def test_launch_view_wait_exits_on_the_new_context_without_a_fixed_delay(monkeypatch):
+def test_launch_view_wait_exits_on_the_new_context_without_a_fixed_delay():
     async def go():
         s = session(D1)
         before = s.ring.newest()
         s.state["frontmost_app"] = "Notes"
         s.launch_context = (s.generation, "Dia", before)
-        slept = []
-
-        async def new_view(delay):
-            slept.append(delay)
-            assert delay <= 0.05
-            s.state["frontmost_app"] = "Dia"
-            put(s, D1, color="blue")
-
-        monkeypatch.setattr("skydrift.server.dispatch.asyncio.sleep", new_view)
-        await wait_for_launch_view(s)
-        assert slept == [0.05]
-        await wait_for_launch_view(s)
-        assert slept == [0.05]  # already ready: do not sleep at all
+        pending = asyncio.create_task(wait_for_launch_view(s))
+        await asyncio.sleep(0)
+        put(s, D1, color="blue")
+        await asyncio.sleep(0)
+        assert not pending.done()
+        await s.receive(json.dumps({"type": "client.state", "data": {"frontmost_app": "Dia"}}))
+        await asyncio.wait_for(pending, 0.04)
 
     run(go())
 

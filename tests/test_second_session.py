@@ -374,8 +374,9 @@ def test_plain_orders_are_not_taken_for_small_talk(text):
 
 
 def test_pages_read_earlier_are_remembered_in_short(monkeypatch):
-    seen = planner(monkeypatch, "read_page\n", "read_page\n", 'say "reading"\n', 'done "ok"\n')
-    pages = iter(["FIRST page " + "a " * 9000 + "FIRSTEND", "SECOND page " + "b " * 9000 + "SECONDEND"])
+    seen = planner(monkeypatch, "read_page\n", "read_page\n", "read_page\n", 'say "reading"\n', 'done "ok"\n')
+    second = "SECOND page " + "b " * 9000 + "SECONDEND"
+    pages = iter(["FIRST page " + "a " * 9000 + "FIRSTEND", second, second])
 
     async def go():
         async with ws_client(REAL, mode="background", capabilities=["ax.query", "ax.read"]) as (ws, s):
@@ -391,7 +392,9 @@ def test_pages_read_earlier_are_remembered_in_short(monkeypatch):
                     break
             assert "FIRSTEND" in seen[1]
             assert "FIRST page" in seen[2] and "FIRSTEND" not in seen[2] and "SECONDEND" in seen[2]
-            assert "SECOND page" in seen[3] and "SECONDEND" not in seen[3]
+            assert seen[3].count("SECOND page") == 1 and "SECONDEND" in seen[3]
+            assert seen[4].count("SECOND page") == 1 and "SECONDEND" not in seen[4]
+            assert "FIRST page" in seen[4]
 
     run(go())
 
