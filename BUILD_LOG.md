@@ -55,3 +55,7 @@ A provider close now releases the live session and stops media processing before
 ## 2026-12-26 · Realtime close event
 
 OpenAI Realtime reports a missing close frame as 1006 and emits the closed event without accessing a deprecated property. All 15 live tests passed with deprecations treated as errors.
+
+## 2026-12-26 · Literal text in Live commands
+
+Live resolves screen references only in the coordinate argument. Typed mentions and label text stay intact. The regression reproduced a mention turning into pixel coordinates. All 17 focused tests passed.

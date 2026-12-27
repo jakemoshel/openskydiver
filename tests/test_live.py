@@ -324,3 +324,19 @@ def test_realtime_abrupt_disconnect_emits_closed():
         assert "1006" in events[0].text
 
     asyncio.run(run())
+
+
+def test_live_keeps_target_like_text_literal_outside_coordinates():
+    async def run():
+        s, _ = local_session()
+        await s.live_start()
+        try:
+            agent = s.live
+            await agent.tool_find("Search button")
+            for line in ('type "ping @t1"', 'type "ping @t99"', 'label 20 30 "ping @t1"'):
+                resolved, error = await agent._resolve_line(line)
+                assert not error and resolved.endswith(line[line.index('"'):])
+        finally:
+            await s.live_stop()
+
+    asyncio.run(run())

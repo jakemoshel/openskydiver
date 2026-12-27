@@ -428,7 +428,8 @@ class LiveAgent:
 
     async def _resolve_line(self, line: str) -> tuple[str | None, str | None]:
         """Replace @"target" / @tN with coordinates. Returns (line, error)."""
-        m = None if line.lstrip().lower().startswith("open_url") else REF.search(line)
+        target = re.match(r"\s*(\w+)\s+", line)
+        m = REF.match(line, target.end()) if target and target[1].lower() in COORDINATE_VERBS else None
         if m:
             desc = m.group(1) or m.group(2)
             if desc:
