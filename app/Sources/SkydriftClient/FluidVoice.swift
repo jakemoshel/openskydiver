@@ -19,7 +19,8 @@ public enum FluidVoice {
         }
         switch version {
         case .parakeetMLX:
-            let worker = try await LocalSpeechWorker.load(parakeetManifest)
+            let fallbackWorker = syncParakeetWorker(manifest: parakeetManifest, in: folder)
+            let worker = try await LocalSpeechWorker.load(parakeetManifest, workerOverride: fallbackWorker)
             return VoiceModels(detector: SileroDetector(detector), transcriber: worker)
         case .unified:
             let manager = UnifiedAsrManager()
@@ -48,6 +49,50 @@ public enum FluidVoice {
             try files.removeItem(at: folder)
         }
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    static func parakeetWorkerSourceURL(bundle: Bundle = .main, installRoot: String? = BrainProcess.readInstall()?.root) -> URL? {
+        if let bundled = bundle.url(forResource: "parakeet_worker", withExtension: "py"),
+           FileManager.default.fileExists(atPath: bundled.path) {
+            return bundled
+        }
+        if let installRoot {
+            let repoWorker = URL(fileURLWithPath: installRoot).appendingPathComponent("src/skydrift/parakeet_worker.py")
+            if FileManager.default.fileExists(atPath: repoWorker.path) {
+                return repoWorker
+            }
+        }
+        return nil
+    }
+
+    @discardableResult
+    static func syncParakeetWorker(manifest: URL, in folder: URL, source: URL? = parakeetWorkerSourceURL()) -> URL? {
+        guard let source,
+              let sourceData = try? Data(contentsOf: source),
+              let manifestData = try? Data(contentsOf: manifest),
+              let install = try? JSONDecoder().decode(LocalSpeechWorker.Install.self, from: manifestData) else {
+            return nil
+        }
+        let workerURL = URL(fileURLWithPath: install.worker)
+        let resolvedWorker = workerURL.resolvingSymlinksInPath().standardizedFileURL
+        let resolvedFolder = folder.resolvingSymlinksInPath().standardizedFileURL
+        let prefix = resolvedFolder.path.hasSuffix("/") ? resolvedFolder.path : resolvedFolder.path + "/"
+        guard resolvedWorker.lastPathComponent == "parakeet_worker.py",
+              resolvedWorker.path.hasPrefix(prefix) else {
+            return nil
+        }
+        if (try? Data(contentsOf: workerURL)) == sourceData {
+            return nil
+        }
+        do {
+            try FileManager.default.createDirectory(at: workerURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try sourceData.write(to: workerURL, options: .atomic)
+            AppLog.shared.write("refreshed Parakeet speech worker from \(source.lastPathComponent)")
+            return nil
+        } catch {
+            AppLog.shared.write("could not refresh Parakeet speech worker (\(error.localizedDescription)); using bundled worker")
+            return source
+        }
     }
 }
 

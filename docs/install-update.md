@@ -39,7 +39,7 @@ git fetch origin --tags
 git tag --list 'v*' --sort=-version:refname
 ```
 
-If you use local Parakeet speech recognition, run `scripts/setup-local-ai.sh --voice-only` from the updated checkout before reopening the app. This refreshes the separate speech worker in Application Support, including its MLX memory cache limit. Rebuilding the app alone leaves that worker unchanged.
+Rebuilding or updating the app refreshes the separate speech worker script in Application Support automatically, including its 128 MiB MLX cache limit. Run `scripts/setup-local-ai.sh --voice-only` only when setting up Parakeet for the first time or repairing its model environment.
 
 ## Update from the menu bar
 

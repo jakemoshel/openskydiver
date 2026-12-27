@@ -152,6 +152,15 @@ mkdir -p "$SUPPORT"
   "$VENV/bin/python" "$ROOT" "$SUPPORT/brain.json"
 echo "    recorded in $SUPPORT/brain.json"
 
+SPEECH_DIR="$SUPPORT/models/parakeet-mlx"
+SPEECH_WORKER="$SPEECH_DIR/parakeet_worker.py"
+if [ -f "$SUPPORT/models/parakeet-mlx.json" ] && [ -d "$SPEECH_DIR" ]; then
+  if ! cmp -s "$ROOT/src/skydrift/parakeet_worker.py" "$SPEECH_WORKER" 2>/dev/null; then
+    cp "$ROOT/src/skydrift/parakeet_worker.py" "$SPEECH_WORKER.tmp" && mv -f "$SPEECH_WORKER.tmp" "$SPEECH_WORKER"
+    echo "    refreshed $SPEECH_WORKER"
+  fi
+fi
+
 # ---------------------------------------------------------------- done
 END=$(date +%s)
 step "Ready in $((END - START)) s"

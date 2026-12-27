@@ -106,6 +106,7 @@ make_app() {
   if [ "$name" = OpenSkyDiver ]; then
     # The licenses of the code inside ask for their text to travel with every copy.
     cp -RX "$BIN/Skydrift_SkydriftClient.bundle" "$app/Contents/Resources/"
+    cp ../src/skydrift/parakeet_worker.py "$app/Contents/Resources/parakeet_worker.py"
     mkdir "$app/Contents/Resources/Legal"
     cp -R ../LICENSE ../THIRD_PARTY_NOTICES.md ../licenses "$app/Contents/Resources/Legal/"
   fi

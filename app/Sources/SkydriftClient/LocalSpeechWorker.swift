@@ -7,7 +7,7 @@ actor LocalSpeechWorker: SpeechTranscribing {
         let text: String
     }
 
-    private struct Install: Decodable {
+    struct Install: Decodable {
         let python: String
         let worker: String
         let model: String
@@ -30,8 +30,12 @@ actor LocalSpeechWorker: SpeechTranscribing {
     private var buffered = Data()
     private var failed = false  // a terminated process can still count as running for a moment
 
-    static func load(_ manifest: URL) async throws -> LocalSpeechWorker {
-        let worker = try LocalSpeechWorker(JSONDecoder().decode(Install.self, from: Data(contentsOf: manifest)))
+    static func load(_ manifest: URL, workerOverride: URL? = nil) async throws -> LocalSpeechWorker {
+        var install = try JSONDecoder().decode(Install.self, from: Data(contentsOf: manifest))
+        if let workerOverride {
+            install = Install(python: install.python, worker: workerOverride.path, model: install.model)
+        }
+        let worker = try LocalSpeechWorker(install)
         try await worker.checkReady()
         return worker
     }
