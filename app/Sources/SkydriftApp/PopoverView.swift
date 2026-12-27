@@ -103,8 +103,6 @@ struct PopoverView: View {
             Button(state.updateTitle) { state.checkForUpdates() }
                 .buttonStyle(FooterLinkButton())
                 .disabled(state.updateProgress != nil)
-            Button("Tasks") { open(.history) }
-                .buttonStyle(FooterLinkButton())
             Button("Activity") { openSettings(.logs) }
                 .buttonStyle(FooterLinkButton())
             Button("Settings") { open(.settings) }

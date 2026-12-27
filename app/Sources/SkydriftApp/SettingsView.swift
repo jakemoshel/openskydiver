@@ -249,6 +249,7 @@ private struct VoicePane: View {
             }
             VoiceModelView(voice: state.voice)
             DisclosureGroup("Voice diagnostics") {
+                LabeledContent("Speech recognition", value: state.voice.modelState == .ready ? "Ready" : "Not ready")
                 LabeledContent("Microphone", value: String(describing: state.voice.state).capitalized)
                 LabeledContent("Wake shortcuts", value: state.session?.supportsWakeShortcutPreview == true ? "Supported" : "Unavailable")
                 LabeledContent("Hold to Talk shortcuts", value: state.session?.supportsHeldShortcutPreview == true ? "Supported" : "Unavailable")
