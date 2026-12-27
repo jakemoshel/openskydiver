@@ -293,3 +293,19 @@ def test_live_act_judges_the_outcome_not_the_typed_words():
     for failed in ("{line} (error: stale_target)", "{line} (denied: dangerous shell text)", "{line} (skipped: interrupted)",
                    "busy: a delegated task is running (task stop to cancel it)", "denied: not now"):
         assert not asyncio.run(run(failed))["ok"], failed
+
+
+def test_remote_close_stops_media_and_allows_an_immediate_restart():
+    async def run():
+        s, _ = local_session()
+        await s.live_start()
+        old = s.live
+        await old.backend.close()
+        await asyncio.wait_for(old.loops[0], 1)
+        assert s.live is None
+        assert all(loop.done() for loop in old.loops)
+        await s.live_start()
+        assert s.live is not None and s.live is not old
+        await s.live_stop()
+
+    asyncio.run(run())

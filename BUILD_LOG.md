@@ -47,3 +47,7 @@ The simulated client now checks and acknowledges release all after a denied shor
 ## 2026-12-26 · Gemini Live disconnects
 
 Both receive paths report the peer's close code or 1006 if the connection vanished without a close frame. All 67 Gemini and provider regression tests passed with deprecations treated as errors.
+
+## 2026-12-26 · Restart Live after disconnect
+
+A provider close now releases the live session and stops media processing before reporting the disconnect. A fake provider reproduced the blocked restart. All 50 live, audio and frame tests passed.

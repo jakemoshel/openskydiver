@@ -239,9 +239,11 @@ class LiveAgent:
     async def close(self) -> None:
         self.closed = True
         self.cancel_tools()
-        for t in self.loops:
+        # A provider disconnect initiates shutdown from the event loop itself.
+        others = [t for t in self.loops if t is not asyncio.current_task()]
+        for t in others:
             t.cancel()
-        await asyncio.gather(*self.loops, return_exceptions=True)
+        await asyncio.gather(*others, return_exceptions=True)
         await self.backend.close()
 
     def cancel_tools(self) -> None:
@@ -347,7 +349,8 @@ class LiveAgent:
             except Exception as exc:
                 self.metrics.errors.append(f"{type(exc).__name__}: {exc}"[:200])
             if ev.kind == "closed":
-                await self.s.emit("live.state", on=False, provider=self.backend.name, error="live session closed")
+                if self.s.live is self:
+                    await self.s.live_stop(error="live session closed")
                 return
 
     async def _on_event(self, ev: LiveEvent) -> None:

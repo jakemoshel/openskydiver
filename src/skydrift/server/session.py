@@ -2955,11 +2955,12 @@ class Session:
         await self.emit("live.state", on=True, provider=backend.name, fps=backend.max_fps, audio_rate=24000)
         await self.label("Listening")
 
-    async def live_stop(self):
+    async def live_stop(self, *, error=None):
         agent, self.live = self.live, None
         if agent is not None:
             await agent.close()
-            await self.emit("live.state", on=False, provider=agent.backend.name)
+            if self.live is None:
+                await self.emit("live.state", on=False, provider=agent.backend.name, **({"error": error} if error else {}))
 
     def current_app(self) -> str:
         """Best known name of the app that receives input right now."""
