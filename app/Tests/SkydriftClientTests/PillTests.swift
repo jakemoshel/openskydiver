@@ -62,7 +62,7 @@ import Testing
     @Test func everyStateHasItsSizeLineAndIcon() {
         let ask = PillState.confirm(ConfirmPrompt(summary: "click 1 1 [Send]"))
         let table: [(PillState, CGFloat?, LineShape, PillState.Icon)] = [
-            (.idle, 148, .dotted, .off), (.listening, 148, .ripple, .on), (.hearing("hi"), 280, .ripple, .on),
+            (.idle, 180, .dotted, .off), (.listening, 180, .ripple, .on), (.hearing("hi"), 280, .ripple, .on),
             (.heard("hi"), 220, .flat, .on), (.acting("Clicking"), 220, .sweep, .on),
             (ask, 360, .broken(remaining: 1), .confirming), (.stopped("Stopped"), 148, .squareEnd, .stopped), (.control, nil, .squareEnd, .stopped),
         ]

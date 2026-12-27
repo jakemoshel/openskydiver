@@ -47,7 +47,7 @@ public enum PillState: Equatable {
             return CGSize(width: min(range.upperBound, max(range.lowerBound, needed.rounded(.up))), height: Self.height)
         }
         switch self {
-        case .idle, .listening: return CGSize(width: 148, height: Self.height)
+        case .idle, .listening: return CGSize(width: 180, height: Self.height)
         case .hearing: return CGSize(width: Self.hearingWidth, height: Self.height)
         case .preparing(let text), .reply(let text), .stopped(let text): return fit(text, in: 148...Self.widest)
         case .control: return fit(text, in: 148...Self.widest)
