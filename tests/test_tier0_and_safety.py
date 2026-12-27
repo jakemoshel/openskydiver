@@ -842,6 +842,17 @@ def test_numbered_tab_is_browser_only():
 
 @pytest.mark.parametrize(("words", "keys"), [
     ("switch to tab three", ["cmd", "3"]),
+    ("Hey OpenSkyDiver, switch over to tab number four, please.", ["cmd", "4"]),
+    ("switch over to the previous tab", ["ctrl", "shift", "tab"]),
+    ("switch over to the next tab", ["ctrl", "tab"]),
+    ("open up a new tab", ["cmd", "t"]),
+    ("restore the last closed tab", ["cmd", "shift", "t"]),
+    ("scroll to the top", ["home"]),
+    ("go to the bottom of this page", ["end"]),
+    ("scroll one page up", ["pageup"]),
+    ("scroll down a page", ["pagedown"]),
+    ("go back a page", ["cmd", "["]),
+    ("go forward one page", ["cmd", "]"]),
     ("go to the first tab", ["cmd", "1"]),
     ("select tab 8", ["cmd", "8"]),
     ("go to the tab on the right", ["ctrl", "tab"]),

@@ -479,3 +479,25 @@ def test_task_events_never_round_or_coerce_another_tasks_id():
             await until(ws, "task.updated", state="done")
 
     asyncio.run(run())
+
+
+def test_spoken_browser_commands_dispatch_once_without_planning(monkeypatch):
+    def unexpected_planner(*args, **kwargs):
+        pytest.fail("a local browser command reached the planner")
+
+    monkeypatch.setattr(FakeProvider, "stream", unexpected_planner)
+
+    async def run():
+        async with client() as (ws, _):
+            for words, expected in (
+                ("Switch to tab number three.", "press cmd+3"),
+                ("Scroll one page up.", "press pageup"),
+                ("Restore the last closed tab.", "press cmd+shift+t"),
+            ):
+                await send(ws, "input.text.final", text=words, app_name="Safari")
+                commands = (await until(ws, "computer.commands"))["cmds"]
+                assert [cmd["line"] for cmd in commands] == [expected]
+                await ack(ws, commands[0])
+                await until(ws, "computer.label.updated", label="Listening")
+
+    asyncio.run(run())

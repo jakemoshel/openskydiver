@@ -322,6 +322,16 @@ STATIC_SHORTCUTS: list[tuple[re.Pattern[str], list[str]]] = [
 ]
 
 BROWSER_SHORTCUTS = [
+    (re.compile(r"^(?:scroll|go|jump) (?:all the way )?to (?:the )?top(?: of (?:the|this) page)?$", re.I), ["home"]),
+    (re.compile(r"^(?:scroll|go|jump) (?:all the way )?to (?:the )?bottom(?: of (?:the|this) page)?$", re.I), ["end"]),
+    (re.compile(r"^scroll (?:up (?:a|one) page|(?:a|one) page up)$", re.I), ["pageup"]),
+    (re.compile(r"^scroll (?:down (?:a|one) page|(?:a|one) page down)$", re.I), ["pagedown"]),
+    (re.compile(r"^go back (?:a|one) page$", re.I), ["cmd", "["]),
+    (re.compile(r"^go forward (?:a|one) page$", re.I), ["cmd", "]"]),
+    (re.compile(r"^(?:reopen|restore|open) (?:the )?(?:last |most recently )?closed tab$", re.I), ["cmd", "shift", "t"]),
+    (re.compile(r"^(?:open up|create) (?:a )?new tab$", re.I), ["cmd", "t"]),
+    (re.compile(r"^switch over to (?:the )?next tab$", re.I), ["ctrl", "tab"]),
+    (re.compile(r"^switch over to (?:the )?previous tab$", re.I), ["ctrl", "shift", "tab"]),
     (re.compile(r"^(?:go to |switch to )?(?:the )?tab (?:on|to) (?:the )?right$", re.I), ["ctrl", "tab"]),
     (re.compile(r"^(?:go to |switch to )?(?:the )?tab (?:on|to) (?:the )?left$", re.I), ["ctrl", "shift", "tab"]),
     (re.compile(r"^(?:focus|select) (?:the )?(?:url|location) bar$", re.I), ["cmd", "l"]),
@@ -335,12 +345,12 @@ for index, (number, ordinal) in enumerate(zip(
     "first second third fourth fifth sixth seventh eighth".split(),
 ), start=1):
     BROWSER_SHORTCUTS.append((
-        re.compile(rf"^(?:go to|switch to|select) (?:the )?(?:tab (?:{number}|{index})|{ordinal} tab)$", re.I),
+        re.compile(rf"^(?:go to|switch (?:over )?to|select) (?:the )?(?:tab (?:number )?(?:{number}|{index})|{ordinal} tab)$", re.I),
         ["cmd", str(index)],
     ))
 
 
-def shortcut_keys(norm: str, app: str) -> list[str] | None:
+def _shortcut_keys(norm: str, app: str) -> list[str] | None:
     for pattern, keys in STATIC_SHORTCUTS:
         if pattern.match(norm):
             return keys
@@ -688,7 +698,7 @@ class FastPath:
                 return True
         if parse_scroll(norm) is not None or ZOOM_IN_RE.match(norm) or ZOOM_OUT_RE.match(norm):
             return True
-        if shortcut_keys(norm, app):
+        if _shortcut_keys(norm, app):
             return True
         if any(p.match(norm) for p, _ in TILE_PATTERNS):
             return True
@@ -1031,7 +1041,7 @@ class FastPath:
             )
 
         # 6. Static essential shortcuts
-        if keys := shortcut_keys(norm, app):
+        if keys := _shortcut_keys(norm, app):
             return FastPathResult(
                 kind="command",
                 commands=[_press_cmd(keys, app=app)],

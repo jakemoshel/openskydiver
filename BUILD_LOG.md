@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-27 · Voice visibility and browser routing
+
+Settings → Voice now remembers whether to show Start between sessions. It defaults to visible. Added page navigation, tab recovery and spoken number variants. Ambiguous tab references no longer launch apps. Verified immediate visibility and persistence in Swift, plus spoken command dispatch through a dry-run WebSocket.
+
 ## 2026-12-27 · Local browser commands and spoken stop
 
 Added browser-only navigation phrases and excluded numbered tabs from app launches. During active work, queued speech now gets another recognition pass as soon as the recognizer is free. Long speech checks the addressed stop tail after each audio chunk. Documented the Parakeet MLX and DeepSeek Gateway setup.
