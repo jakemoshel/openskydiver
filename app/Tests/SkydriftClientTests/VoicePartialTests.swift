@@ -310,6 +310,30 @@ import Testing
         e.turnOff()
     }
 
+    @Test func stopAudioQueuedDuringRecognitionNeedsNoFurtherMicrophoneInput() async {
+        let e = await engine(.holdToTalk)
+        e.interruptibleWorkActive = { true }
+        var stopped = false, drained = false
+        let stop = text(loud: 2, all: 2)
+        e.onControlPartial = { [weak e] words in
+            guard words == stop else { return false }
+            stopped = true
+            e?.cancel()
+            return true
+        }
+        await transcriber.hold()
+        fakes.say([loud])
+        await waitForCalls(1)
+        e.onLevel = { if $0 == 0 { drained = true } }
+        fakes.say([loud, []])
+        await fakes.wait("second chunk queued") { drained }
+        await transcriber.release()
+        await fakes.wait("stop from queued audio") { stopped }
+        #expect(await transcriber.mostAtOnce == 1)
+        #expect(!log.partials.contains(stop) && log.finals.isEmpty)
+        e.turnOff()
+    }
+
     @Test func onlyOnePartialRunsAtATime() async {
         let e = await engine()
         await transcriber.hold()
@@ -467,7 +491,7 @@ import Testing
         let whole = ParakeetVoiceEngine.maxPartialSamples
         fakes.source.emit?([Float](repeating: 0.9, count: whole))
         await fakes.wait("regular partial") { log.partials.count == 1 }
-        fakes.source.emit?([Float](repeating: 0.9, count: 2 * ParakeetVoiceEngine.partialStep))
+        fakes.source.emit?([Float](repeating: 0.9, count: VoiceAudio.chunk))
         await fakes.wait("rolling control partial") { controls.count == 1 }
         #expect(log.partials.count == 1 && log.finals.isEmpty)
         #expect(await transcriber.calls == [whole, ParakeetVoiceEngine.controlTailSamples])

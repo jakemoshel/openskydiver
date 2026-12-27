@@ -837,3 +837,22 @@ def test_browser_shortcuts_require_exact_intent(words):
 
 def test_numbered_tab_is_browser_only():
     assert FastPath().match("switch to tab three", app="Terminal") is None
+
+
+@pytest.mark.parametrize(("words", "keys"), [
+    ("switch to tab three", ["cmd", "3"]),
+    ("go to the first tab", ["cmd", "1"]),
+    ("select tab 8", ["cmd", "8"]),
+    ("go to the tab on the right", ["ctrl", "tab"]),
+    ("switch to the tab on the left", ["ctrl", "shift", "tab"]),
+    ("focus the URL bar", ["cmd", "l"]),
+    ("refresh this tab", ["cmd", "r"]),
+    ("find on this page", ["cmd", "f"]),
+    ("open a new window", ["cmd", "n"]),
+])
+def test_browser_navigation_stays_local(words, keys):
+    assert run(route_utterance(words, focused_is_text=True, app_name="Safari")).mode == "shortcut"
+    result = FastPath().match(words, app="Safari")
+    assert result and len(result.commands) == 1
+    command = result.commands[0]
+    assert (command.verb, command.args, command.app) == ("press", {"keys": keys}, "Safari")

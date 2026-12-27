@@ -1,5 +1,7 @@
 # Decision models
 
+Parakeet v3 (8-bit MLX) handles speech on the Mac. The local timing gate checks readiness. The configured cloud planner is DeepSeek V4.1 Flash through Vercel AI Gateway (`vercel-ai-gateway:deepseek/deepseek-v4.1-flash`). The optional decision model has a separate job.
+
 A decision model answers small typed questions ("how risky is this click?", "is the task done?") with a probability for every option. OpenSkyDiver asks one before it runs a command, so a fast local model keeps the safety check off the network.
 
 ## Install the default

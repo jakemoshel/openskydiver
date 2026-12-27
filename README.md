@@ -123,6 +123,8 @@ codex mcp add skydrift -- "$PWD/.venv/bin/skydrift" mcp
 agy mcp add skydrift "$PWD/.venv/bin/skydrift" mcp
 ```
 
+The reference setup uses DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`) through Vercel AI Gateway with local Parakeet MLX speech. In a browser, try “switch to tab three”, “go to the first tab”, “focus the URL bar”, “refresh this tab”, “find on this page” or “open a new window”. These use local shortcuts. Numbered shortcuts cover positions 1 through 8 because Cmd-9 can mean the last tab.
+
 For Vercel AI Gateway, choose it in **Settings → Models** and enter your Gateway API key there. The CLI reads `AI_GATEWAY_API_KEY` from the environment. Token Pass users can choose a vision model from their available list.
 
 Keep the app open, and ask your agent to use the `skydrift` tools. [Every model and setting](docs/models.md).

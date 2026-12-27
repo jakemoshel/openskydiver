@@ -4,6 +4,12 @@ The capture sender holds at most one screenshot pair in flight and one fresh wai
 
 A good interaction isn't one number. Measure **time to first intended action**, **time from a new instruction to cancellation**, and **time from last action to a finished result** separately. A cursor or overlay update is not proof that macOS performed the action.
 
+## Browser and stop checks
+
+In Safari with three tabs, say “switch to tab three” and verify one local Cmd-3 and no planner call. Repeat with “go to the first tab”. In Terminal, neither phrase should launch an app or send a numbered shortcut.
+
+During active work, queue a second audio chunk while the first is being transcribed. Stop recognition should resume when the first result returns, even without further microphone input. Beyond the preview limit, check the bounded tail every 256 ms of new audio and require explicit address. This interval excludes recognition time.
+
 ## Expected paths
 
 | Example | What a good run does | Negative test |
