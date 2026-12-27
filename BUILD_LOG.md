@@ -1,5 +1,11 @@
 # Build log
 
+## 2026-12-27 · Reuse complete MLX readings on release
+
+Hold to Talk and manual commit can reuse a successful Parakeet reading from the same utterance when it covers every sample. A control tail, failed reading or extra audio still requires final recognition. The offline dictation benchmark now uses an explicit command.
+
+On this M4, a Swift test fed synthetic speech to the installed MLX worker, waited for a full preview and timed key release to the transcript callback. Against 46bd187, 100 trials per phrase after warmup gave median/p95 in milliseconds of 36.965/40.089 → 0.069/0.092 for “scroll down” and 76.809/80.765 → 0.074/0.105 for “find the latest report in my downloads folder”. These trials isolate exact matches. They exclude live microphone timing, real Accessibility queries, cloud planning and screen updates. Python passed 2,292 tests. Swift reported 388 tests with two opt-in skips.
+
 ## 2026-12-27 · Simpler settings
 
 Removed the connection controls, read-only routing details and duplicate speech status. Added help for voice controls, clearer labels and recovery for incompatible connection settings. Agent setup uses the installed executable. An occupied local port reproduced the missing recovery option before the fix. The Swift suite passed with two opt-in desktop tests skipped.

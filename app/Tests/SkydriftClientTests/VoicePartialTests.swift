@@ -154,6 +154,24 @@ import Testing
         e.keyUp()
         await fakes.wait("final") { finals.count == 1 }
         #expect(previews == finals)
+        #expect(await transcriber.calls == [2 * VoiceAudio.chunk])
+    }
+
+    @Test func mlxIncludesEvenOneMoreSampleAfterPreview() async {
+        let e = fakes.engine()
+        e.version = .parakeetMLX
+        e.mode = .holdToTalk
+        e.onPartial = { log.partials.append($0) }
+        e.onTranscript = { text, _, _ in log.finals.append(text) }
+        e.keyDown()
+        await fakes.wait("holding") { e.state == .hearing }
+        fakes.say([loud + loud])
+        await fakes.wait("preview") { !log.partials.isEmpty }
+        fakes.say([[0.9]])
+        e.keyUp()
+        await fakes.wait("final") { !log.finals.isEmpty }
+        let count = 2 * VoiceAudio.chunk + 1
+        #expect(log.finals == ["loud=\(count) all=\(count)"])
     }
 
     @Test func mlxSendsTheStableClauseWhileTheRemainderChanges() async {

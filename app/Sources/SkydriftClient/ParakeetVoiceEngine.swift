@@ -229,6 +229,7 @@ public final class ParakeetVoiceEngine: ObservableObject {
         var samples: [Float]
         /// How many of `samples` the last partial transcript had.
         var partialSamples = 0
+        var fullAudioReading: Task<String?, Never>?
         /// Most recent partial transcript for this utterance, for adaptive endpointing.
         var latestPartial: String?
         var latestPartialSamples = 0
@@ -638,8 +639,12 @@ public final class ParakeetVoiceEngine: ObservableObject {
         let (mine, epoch) = (session, cancelEpoch)
         let samples = rollingControl ? Array(u.samples.suffix(Self.controlTailSamples)) : u.samples
         partialUtterance = u.id
+        let reading = Task {
+            try? await models.transcriber.transcribe(samples).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        utterance?.fullAudioReading = usesMLX && !rollingControl ? reading : nil
         partial = Task { [weak self] in
-            let text = try? await models.transcriber.transcribe(samples).trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = await reading.value
             guard let self else { return }
             defer {
                 if self.partialUtterance == u.id {
@@ -793,11 +798,16 @@ public final class ParakeetVoiceEngine: ObservableObject {
         guard epoch == cancelEpoch else { note(u, "cancelled before it was transcribed"); return nil }
         let text: String
         let asked = ContinuousClock.now
-        do {
-            text = try await models.transcriber.transcribe(u.samples).trimmingCharacters(in: .whitespacesAndNewlines)
-        } catch {
-            if epoch == cancelEpoch { onError?("Transcription failed: \(error.localizedDescription)") }
-            return nil
+        // Audio only appends within one utterance. Even one more sample requires a fresh decode.
+        if u.partialSamples == u.samples.count, let words = await u.fullAudioReading?.value, !words.isEmpty {
+            text = words
+        } else {
+            do {
+                text = try await models.transcriber.transcribe(u.samples).trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch {
+                if epoch == cancelEpoch { onError?("Transcription failed: \(error.localizedDescription)") }
+                return nil
+            }
         }
         let stt = ContinuousClock.now - asked
         guard !text.isEmpty else { note(u, "no words recognized"); return nil }
