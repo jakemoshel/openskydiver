@@ -163,8 +163,8 @@ public final class ParakeetVoiceEngine: ObservableObject {
     /// Optional shorter silence for a stable, complete hands-free command.
     public var quickCommandPause: Double?
 
-    public nonisolated static func wakeRequest(_ text: String) -> String? {
-        WakeShortcutSpeech.speechBody(text, deliberate: false)
+    public nonisolated static func requestWords(_ text: String, needsWake: Bool) -> String? {
+        needsWake ? WakeShortcutSpeech.speechBody(text, deliberate: false) : text
     }
     nonisolated public static let defaultEndOfSpeechPause = 0.38
 

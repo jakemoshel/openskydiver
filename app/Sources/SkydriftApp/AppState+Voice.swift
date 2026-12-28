@@ -72,7 +72,7 @@ extension AppState {
         voice.onPartial = { [weak self] text in
             guard let self, !self.answering else { return }
             let held = self.voice.mode == .holdToTalk
-            let words = held ? text : ParakeetVoiceEngine.wakeRequest(text)
+            let words = ParakeetVoiceEngine.requestWords(text, needsWake: self.requireWakePhrase && !held)
             let visible = words?.isEmpty == false
             if let words, visible { self.overlay.model.partialTranscript(words) }
             else { self.overlay.model.partialTranscript("Listening") }
@@ -181,7 +181,7 @@ extension AppState {
 
     private func transcribed(_ text: String, _ context: VoiceContext, _ ax: AXResult?) {
         let needsWake = requireWakePhrase && !context.deliberate
-        let body = needsWake ? ParakeetVoiceEngine.wakeRequest(text) : text
+        let body = ParakeetVoiceEngine.requestWords(text, needsWake: needsWake)
         guard let body, !body.isEmpty else {
             AppLog.shared.write("voice id=\(context.utteranceID ?? 0) ignored missing wake request")
             answering = false

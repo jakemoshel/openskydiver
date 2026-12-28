@@ -5,9 +5,10 @@ import Testing
 
 @Suite struct WakeShortcutSpeechTests {
     @Test func busyRoomRequiresAnOpeningWakePhrase() {
-        #expect(ParakeetVoiceEngine.wakeRequest("Hey Open Sky Diver, go back.") == "go back.")
-        #expect(ParakeetVoiceEngine.wakeRequest("Can you open Gmail?") == nil)
-        #expect(ParakeetVoiceEngine.wakeRequest("Try saying Hey OpenSkyDiver, go back.") == nil)
+        #expect(ParakeetVoiceEngine.requestWords("Hey Open Sky Diver, go back.", needsWake: true) == "go back.")
+        #expect(ParakeetVoiceEngine.requestWords("Open Snapchat.", needsWake: false) == "Open Snapchat.")
+        #expect(ParakeetVoiceEngine.requestWords("Can you open Gmail?", needsWake: true) == nil)
+        #expect(ParakeetVoiceEngine.requestWords("Try saying Hey OpenSkyDiver, go back.", needsWake: true) == nil)
     }
 
     @Test func matchesOnlyExplicitCompleteSafeCommands() {
