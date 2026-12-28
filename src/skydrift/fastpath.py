@@ -1115,7 +1115,10 @@ class FastPath:
             )
 
         # 12. Safe open_app
-        app_name = self._parse_open_app(norm)
+        # A bare name in a browser may be a site. Leave ambiguous destinations to the planner.
+        browser_open = (is_browser_app(app) and re.match(r"^open\s+", self._strip_nav_leadin(norm), re.I)
+                        and not APP_SUFFIX_RE.search(norm))
+        app_name = self._parse_open_app(norm, known_only=bool(browser_open))
         if app_name is not None:
             return FastPathResult(
                 kind="command",

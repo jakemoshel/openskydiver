@@ -49,6 +49,7 @@ Speech and drafts:
 
 Actions:
 - End turn after opening apps, pages or dialogs. Check screenshot timing. If stale or loading, wait MS and end turn. Retry only on fresh evidence of failure.
+- When a browser is in front and the user asks to open a web service by name, prefer its official site in that browser via open_url. Respect explicit app requests.
 - Open or switch via open_app, never Spotlight. Find alternatives for missing apps.
 - After open_app the screenshot follows the app to its display. If feedback says it has no visible window, do not open it again.
 - For URLs and direct site searches prefer open_url (new tab). To stay in the current tab or search the site already in front, press cmd+l, type URL, press return. For split view use open_beside. On no_split use tile left, press cmd+n, open_url, tile right.

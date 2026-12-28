@@ -1,5 +1,9 @@
 # Build log
 
+## 2026-12-27 · Browser follow-ups and hands-free previews
+
+A replay of two spoken requests opened Chrome and sent an ambiguous service name to the planner. Explicit app launches still use the native launcher. The browser test file passed. Hands-free previews now use the same wake setting as final speech. The Swift suite passed with 395 tests reported. Command receipt and outcome events omit arguments, and concurrent app log writers append at the end of the file.
+
 ## 2026-12-27 · Speaking feedback and diagnostics
 
 Held and wake-addressed speech now shows local Parakeet previews in a two-line pill. Stable quick commands can finish after 650 ms and longer punctuated requests after 1.1 seconds. Unfinished requests keep the two-second window. The popover links to history and Voice settings links to the local log. Voice events record timing, cancellation and delivery without audio or words.

@@ -662,3 +662,10 @@ def test_common_apps_bypass_the_planner(monkeypatch, request_text, spoken, expec
             await session.close()
 
     run(go())
+
+
+@pytest.mark.parametrize("service", ["Snapchat", "SoundCloud"])
+def test_spoken_browser_followup_leaves_ambiguous_service_to_planner(service):
+    fp = FastPath()
+    assert fp.match(f"Open {service}.", app="Google Chrome") is None
+    assert fp.match(f"Open {service} app.", app="Google Chrome").commands[0].verb == "open_app"
