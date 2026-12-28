@@ -797,6 +797,7 @@ public final class ClientSession {
                     }))
                     return
                 }
+                events.log("brain commands count=\(c.cmds.count) launch=\(c.cmds.contains(where: Self.canRefreshLaunchContext))")
                 queue += c.cmds.map { var w = $0; if w.frame_seq == nil { w.frame_seq = c.frame_seq }; return w }
                 pump()
             }
@@ -1071,6 +1072,7 @@ public final class ClientSession {
         if config.mode != .dryRun, out.ok, Self.canRefreshLaunchContext(cmd) {
             publishState(force: true)
         }
+        events.log("command finished launch=\(Self.canRefreshLaunchContext(cmd)) ok=\(out.ok)")
         send(EventType.commandResults, CommandResults(results: [commandResult(cmd, out)]))
         // The local note may name another app: log and show it, never send it.
         if let note = out.localNote {

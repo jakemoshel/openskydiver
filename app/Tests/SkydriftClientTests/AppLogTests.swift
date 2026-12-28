@@ -23,6 +23,19 @@ struct AppLogTests {
         #expect(mode == 0o600)
     }
 
+    @Test func independentWritersKeepWholeLines() throws {
+        let first = AppLog(file: file)
+        let second = AppLog(file: file)
+        first.write("start")
+        first.flush()
+        second.write("another longer event")
+        second.flush()
+        first.write("end")
+        first.flush()
+        let rows = try lines()
+        #expect(rows.compactMap { $0["text"] as? String } == ["start", "another longer event", "end"])
+    }
+
     @Test func aBigLogStartsOver() throws {
         let old = AppLog(file: file)
         old.write(String(repeating: "x", count: 300))

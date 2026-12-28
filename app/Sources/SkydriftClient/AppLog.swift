@@ -59,8 +59,14 @@ public final class AppLog: @unchecked Sendable {
         } else {
             writtenBytes = size ?? 0
         }
-        handle = try? FileHandle(forWritingTo: file)
-        _ = try? handle?.seekToEnd()
+        return openForAppend()
+    }
+
+    private func openForAppend() -> FileHandle? {
+        // A second app process may append between our writes.
+        let fd = Darwin.open(file.path, O_WRONLY | O_APPEND)
+        guard fd >= 0 else { return nil }
+        handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         return handle
     }
 
@@ -74,8 +80,6 @@ public final class AppLog: @unchecked Sendable {
         handle = nil
         writtenBytes = 0
         FileManager.default.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600])
-        handle = try? FileHandle(forWritingTo: file)
-        _ = try? handle?.seekToEnd()
-        return handle
+        return openForAppend()
     }
 }
